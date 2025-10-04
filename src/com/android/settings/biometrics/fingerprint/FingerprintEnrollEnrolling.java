@@ -259,27 +259,11 @@ public class FingerprintEnrollEnrolling extends BiometricsEnrollEnrolling {
 
             final UdfpsEnrollEnrollingView layout =
                     (UdfpsEnrollEnrollingView) getLayoutInflater().inflate(
-                            R.layout.udfps_enroll_enrolling, null, false);
+                            R.layout.udfps_enroll_enrolling_non_scroll, null, false);
             setUdfpsEnrollHelper();
             layout.initView(props.get(0), mUdfpsEnrollHelper, mAccessibilityManager);
             setContentView(layout);
             setDescriptionText(R.string.security_settings_udfps_enroll_start_message);
-
-            if (isPortrait) {
-                final UdfpsEnrollEnrollingView layoutView = (UdfpsEnrollEnrollingView) getLayout();
-                if (layoutView != null) {
-                    final ScrollView headerScrollView = layout.findViewById(
-                            R.id.sud_header_scroll_view);
-                    if (headerScrollView != null) {
-                        final long headerScrollDuration = getResources().getInteger(
-                                R.integer.config_biometrics_header_scroll_duration);
-                        layoutView.adjustScrollableHeaderHeight(
-                                headerScrollView, mShouldShowLottie);
-                        layoutView.headerVerticalScrolling(headerScrollView, headerScrollDuration,
-                                mIsAccessibilityEnabled);
-                    }
-                }
-            }
 
         } else if (mCanAssumeSfps) {
             mSfpsEnrollmentFeature = FeatureFactory.getFeatureFactory()
@@ -1305,17 +1289,6 @@ public class FingerprintEnrollEnrolling extends BiometricsEnrollEnrolling {
         super.onWindowFocusChanged(hasWindowFocus);
         if (hasWindowFocus && mCanAssumeUdfps) {
             hideNavigationBar();
-        }
-        adjustEnrollViewIfOverlappedWithFooterBar();
-    }
-
-    private void adjustEnrollViewIfOverlappedWithFooterBar() {
-        if (mCanAssumeUdfps) {
-            final UdfpsEnrollEnrollingView layoutView = (UdfpsEnrollEnrollingView) getLayout();
-            if (layoutView != null) {
-                layoutView.adjustUdfpsVieWithFooterBar();
-                layoutView.onUdfpsSensorRectUpdated();
-            }
         }
     }
 
