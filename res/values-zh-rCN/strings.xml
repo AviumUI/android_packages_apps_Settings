@@ -6060,6 +6060,8 @@
     <string name="wifi_tether_max_clients_summary"><xliff:g id="count">%1$d</xliff:g> 台设备</string>
     <string name="wifi_tether_feature_unavailable">此设备不支持</string>
     <string name="wifi_tether_channel_title">热点信道</string>
+    <string name="wifi_tether_fixed_channel_title">固定热点信道</string>
+    <string name="wifi_tether_fixed_channel_summary">选择信道后禁止自动切换</string>
     <string name="wifi_tether_channel_auto">自动</string>
     <string name="wifi_tether_channel_summary"><xliff:g id="band">%1$s</xliff:g> 信道 <xliff:g id="channel">%2$d</xliff:g></string>
     <string name="wifi_tether_channel_multiple_summary">多个信道</string>
