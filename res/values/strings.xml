@@ -3038,6 +3038,8 @@
     <string name="wifi_tether_feature_unavailable">Not supported by this device</string>
     <!-- Title for Wi-Fi hotspot channel selection. [CHAR LIMIT=NONE]-->
     <string name="wifi_tether_channel_title">Hotspot channel</string>
+    <string name="wifi_tether_fixed_channel_title">Keep hotspot channel fixed</string>
+    <string name="wifi_tether_fixed_channel_summary">Prevent automatic channel selection when a channel is selected</string>
     <!-- Automatic Wi-Fi hotspot channel. [CHAR LIMIT=NONE]-->
     <string name="wifi_tether_channel_auto">Automatic</string>
     <!-- Summary for a selected Wi-Fi hotspot channel. [CHAR LIMIT=NONE]-->
