@@ -387,6 +387,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
                 new WifiTetherAutoOffPreferenceController(context, KEY_WIFI_TETHER_AUTO_OFF));
         controllers.add(new WifiTetherMaximizeCompatibilityPreferenceController(context, listener));
         controllers.add(new WifiTetherMaxClientsPreferenceController(context, listener));
+        controllers.add(new WifiTetherFixedChannelPreferenceController(context));
         controllers.add(new WifiTetherChannelPreferenceController(context, listener));
         controllers.add(new WifiTether160MhzPreferenceController(context, listener));
         controllers.add(new WifiTetherDataLimitPreferenceController(context, listener));
@@ -443,6 +444,8 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         if (mChannelPreferenceController != null) {
             mChannelPreferenceController.setRequire5g160Mhz(is160MhzEnabled);
             mChannelPreferenceController.resetChannelIfAutomatic(configBuilder, currentConfig);
+            mChannelPreferenceController.preserveCurrentChannelIfUnchanged(
+                    configBuilder, currentConfig);
         }
         if (!mWifiTetherViewModel.isSpeedFeatureAvailable()) {
             mMaxCompatibilityPrefController.setupMaximizeCompatibility(configBuilder);

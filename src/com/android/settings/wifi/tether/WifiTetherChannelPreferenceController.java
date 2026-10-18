@@ -56,6 +56,7 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
     private final List<ChannelOption> mChannelOptions = new ArrayList<>();
     private SoftApCapability mSoftApCapability;
     private String mChannelValue = AUTO_VALUE;
+    private boolean mChannelSelectionChanged;
     private boolean mCurrentConfigHasMultipleFixedChannels;
     private boolean mRequire5g160Mhz;
 
@@ -81,6 +82,7 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
         final SoftApConfiguration config = mWifiManager.getSoftApConfiguration();
         rebuildChannelOptions(config);
         mChannelValue = getChannelValue(config);
+        mChannelSelectionChanged = false;
 
         if (mRequire5g160Mhz && !isCurrentChannel160MhzCapable()) {
             mChannelValue = AUTO_VALUE;
@@ -104,6 +106,7 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
             return false;
         }
         mChannelValue = (String) newValue;
+        mChannelSelectionChanged = true;
         updateSummary(preference);
         if (mListener != null) {
             mListener.onTetherConfigUpdated(this);
@@ -141,6 +144,22 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
         }
         if (autoChannels.size() > 0) {
             builder.setChannels(autoChannels);
+        }
+    }
+
+    /**
+     * Keeps a fixed framework channel when this screen has not explicitly changed the channel.
+     * This protects it from unrelated SSID/password/bandwidth saves built from a stale fragment.
+     */
+    public void preserveCurrentChannelIfUnchanged(SoftApConfiguration.Builder builder,
+            SoftApConfiguration currentConfig) {
+        if (builder == null || currentConfig == null || mChannelSelectionChanged
+                || !AUTO_VALUE.equals(mChannelValue)) {
+            return;
+        }
+        SparseIntArray channels = currentConfig.getChannels();
+        if (channels.size() == 1 && channels.valueAt(0) > 0) {
+            builder.setChannels(channels);
         }
     }
 

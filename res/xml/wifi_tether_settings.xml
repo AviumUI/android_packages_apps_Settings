@@ -94,6 +94,11 @@
             android:fragment="com.android.settings.wifi.tether.WifiTetherChannelSettings"/>
 
         <SwitchPreferenceCompat
+            android:key="wifi_tether_fixed_channel"
+            android:title="@string/wifi_tether_fixed_channel_title"
+            android:summary="@string/wifi_tether_fixed_channel_summary"/>
+
+        <SwitchPreferenceCompat
             android:key="wifi_tether_5g_160mhz"
             android:title="@string/wifi_tether_5g_160mhz_title"
             android:summary="@string/wifi_tether_5g_160mhz_summary"/>
