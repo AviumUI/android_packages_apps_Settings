@@ -269,6 +269,85 @@ public class WifiTetherSettingsTest {
     }
 
     @Test
+    public void fixedChannelSwitch_missingFromOverlay_isCreated() {
+        androidx.preference.PreferenceManager manager =
+                new androidx.preference.PreferenceManager(mContext);
+        PreferenceScreen screen = manager.createPreferenceScreen(mContext);
+        WifiTetherFixedChannelPreferenceController controller =
+                new WifiTetherFixedChannelPreferenceController(mContext);
+        controller.displayPreference(screen);
+        Preference preference = screen.findPreference(
+                WifiTetherFixedChannelPreferenceController.PREF_KEY);
+        assertThat(preference).isInstanceOf(androidx.preference.SwitchPreferenceCompat.class);
+        assertThat(preference.isVisible()).isTrue();
+        assertThat(preference.isPersistent()).isFalse();
+        controller.displayPreference(screen);
+        assertThat(screen.getPreferenceCount()).isEqualTo(1);
+    }
+
+    @Test
+    public void pinnedChannel_unrelatedBandChange_preservesFixedChannel() {
+        android.provider.Settings.Global.putInt(mContext.getContentResolver(),
+                WifiTetherFixedChannelPreferenceController.SETTING, 1);
+        SoftApConfiguration original = new SoftApConfiguration.Builder()
+                .setSsid("TestHotspot").setChannel(149, SoftApConfiguration.BAND_5GHZ).build();
+        SoftApConfiguration.Builder edited = new SoftApConfiguration.Builder(original)
+                .setSsid("RenamedHotspot").setBand(SoftApConfiguration.BAND_2GHZ);
+        WifiTetherChannelPreferenceController controller =
+                new WifiTetherChannelPreferenceController(mContext, null);
+        controller.preservePinnedChannels(edited, original);
+        assertThat(edited.build().getChannel()).isEqualTo(149);
+        assertThat(edited.build().getBand()).isEqualTo(SoftApConfiguration.BAND_5GHZ);
+        assertThat(edited.build().getSsid()).isEqualTo("RenamedHotspot");
+        android.provider.Settings.Global.putInt(mContext.getContentResolver(),
+                WifiTetherFixedChannelPreferenceController.SETTING, 0);
+    }
+
+    @Test
+    public void fixedChannelSwitch_noTetherInterface_staysVisible() {
+        doReturn(null).when(mTetheringManager).getTetherableWifiRegexs();
+        final androidx.preference.SwitchPreferenceCompat preference =
+                new androidx.preference.SwitchPreferenceCompat(mContext);
+        preference.setKey(WifiTetherSettings.KEY_WIFI_TETHER_FIXED_CHANNEL);
+        preference.setPersistent(false);
+        preference.setVisible(false);
+        doReturn(preference).when(mPreferenceScreen).findPreference(preference.getKey());
+
+        final WifiTetherFixedChannelPreferenceController controller =
+                new WifiTetherFixedChannelPreferenceController(mContext);
+        controller.displayPreference(mPreferenceScreen);
+
+        assertThat(preference.isVisible()).isTrue();
+        assertThat(preference.getOnPreferenceChangeListener()).isSameInstanceAs(controller);
+    }
+
+    @Test
+    public void fixedChannelSwitch_recreate_readsGlobalSettingAndCanDisable() {
+        final androidx.preference.SwitchPreferenceCompat preference =
+                new androidx.preference.SwitchPreferenceCompat(mContext);
+        preference.setKey(WifiTetherSettings.KEY_WIFI_TETHER_FIXED_CHANNEL);
+        preference.setPersistent(false);
+        doReturn(preference).when(mPreferenceScreen).findPreference(preference.getKey());
+        android.provider.Settings.Global.putInt(mContext.getContentResolver(),
+                WifiTetherFixedChannelPreferenceController.SETTING, 0);
+        final WifiTetherFixedChannelPreferenceController controller =
+                new WifiTetherFixedChannelPreferenceController(mContext);
+        controller.displayPreference(mPreferenceScreen);
+        assertThat(preference.isChecked()).isFalse();
+        assertThat(preference.callChangeListener(true)).isTrue();
+
+        final WifiTetherFixedChannelPreferenceController recreated =
+                new WifiTetherFixedChannelPreferenceController(mContext);
+        recreated.displayPreference(mPreferenceScreen);
+        assertThat(preference.isChecked()).isTrue();
+        assertThat(preference.callChangeListener(false)).isTrue();
+        recreated.updateDisplay();
+        assertThat(preference.isChecked()).isFalse();
+        assertThat(android.provider.Settings.Global.getInt(mContext.getContentResolver(),
+                WifiTetherFixedChannelPreferenceController.SETTING, -1)).isEqualTo(0);
+    }
+
+    @Test
     public void getNonIndexableKeys_tetherAvailable_keysNotReturned() {
         WifiTetherSettings.SearchIndexProvider searchIndexProvider = createSearchIndexProvider(
                 true /* isTetherAvailable */, true /* isHotspotAvailable */,
@@ -285,6 +364,7 @@ public class WifiTetherSettingsTest {
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_CONNECTED_DEVICES);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_MAX_CLIENTS);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_CHANNEL);
+        assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_FIXED_CHANNEL);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_5G_160MHZ);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_HOTSPOT_DETAILS);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_DATA_LIMIT);
@@ -310,6 +390,7 @@ public class WifiTetherSettingsTest {
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_CONNECTED_DEVICES);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_MAX_CLIENTS);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_CHANNEL);
+        assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_FIXED_CHANNEL);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_5G_160MHZ);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_HOTSPOT_DETAILS);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_DATA_LIMIT);
@@ -335,6 +416,7 @@ public class WifiTetherSettingsTest {
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_CONNECTED_DEVICES);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_MAX_CLIENTS);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_CHANNEL);
+        assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_FIXED_CHANNEL);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_5G_160MHZ);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_HOTSPOT_DETAILS);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_DATA_LIMIT);
@@ -360,6 +442,7 @@ public class WifiTetherSettingsTest {
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_CONNECTED_DEVICES);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_MAX_CLIENTS);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_CHANNEL);
+        assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_FIXED_CHANNEL);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_5G_160MHZ);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_HOTSPOT_DETAILS);
         assertThat(keys).contains(WifiTetherSettings.KEY_WIFI_TETHER_DATA_LIMIT);
@@ -386,6 +469,7 @@ public class WifiTetherSettingsTest {
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_CONNECTED_DEVICES);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_MAX_CLIENTS);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_CHANNEL);
+        assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_FIXED_CHANNEL);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_5G_160MHZ);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_HOTSPOT_DETAILS);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_DATA_LIMIT);
@@ -412,6 +496,7 @@ public class WifiTetherSettingsTest {
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_CONNECTED_DEVICES);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_MAX_CLIENTS);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_CHANNEL);
+        assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_FIXED_CHANNEL);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_5G_160MHZ);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_HOTSPOT_DETAILS);
         assertThat(keys).doesNotContain(WifiTetherSettings.KEY_WIFI_TETHER_DATA_LIMIT);

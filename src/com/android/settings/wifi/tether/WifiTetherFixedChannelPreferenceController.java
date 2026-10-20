@@ -10,6 +10,9 @@ import android.content.Context;
 import android.provider.Settings;
 
 import androidx.preference.Preference;
+import androidx.preference.PreferenceScreen;
+import androidx.preference.SwitchPreferenceCompat;
+import com.android.settings.R;
 import androidx.preference.TwoStatePreference;
 
 /** Controls whether a user-selected hotspot channel is kept across Soft AP restarts. */
@@ -19,6 +22,29 @@ public class WifiTetherFixedChannelPreferenceController extends WifiTetherBasePr
 
     public WifiTetherFixedChannelPreferenceController(Context context) {
         super(context, null);
+    }
+
+    @Override
+    public boolean isAvailable() {
+        // The preference is a user control and must remain visible even when an overlay
+        // temporarily reports no tetherable interface. The framework validates the channel when
+        // SoftApConfiguration is applied.
+        return true;
+    }
+
+    @Override
+    public void displayPreference(PreferenceScreen screen) {
+        // Product XML overlays can omit the new preference entirely. Materialize the control
+        // in the active screen, so visibility does not depend on an overlay's XML version.
+        if (screen.findPreference(PREF_KEY) == null) {
+            SwitchPreferenceCompat preference = new SwitchPreferenceCompat(screen.getContext());
+            preference.setKey(PREF_KEY);
+            preference.setTitle(R.string.wifi_tether_fixed_channel_title);
+            preference.setSummary(R.string.wifi_tether_fixed_channel_summary);
+            preference.setPersistent(false);
+            screen.addPreference(preference);
+        }
+        super.displayPreference(screen);
     }
 
     @Override
@@ -35,9 +61,8 @@ public class WifiTetherFixedChannelPreferenceController extends WifiTetherBasePr
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
-        Settings.Global.putInt(mContext.getContentResolver(), SETTING,
+        return Settings.Global.putInt(mContext.getContentResolver(), SETTING,
                 (Boolean) newValue ? 1 : 0);
-        return true;
     }
 
     private boolean isFixedChannelEnabled() {
