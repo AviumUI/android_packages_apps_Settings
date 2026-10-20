@@ -72,12 +72,10 @@ public class WifiTether160MhzPreferenceController extends WifiTetherBasePreferen
             mEnabled = WifiTetherSettingsStore.is5g160MhzEnabled(mContext);
         }
         boolean supported = has5g160MhzChannels(mWifiManager);
-        if (mEnabled && !supported) {
-            mEnabled = false;
-            WifiTetherSettingsStore.set5g160MhzEnabled(mContext, false);
-        }
         preference.setChecked(mEnabled);
-        preference.setEnabled(supported);
+        // A temporarily unavailable driver must not rewrite the saved configuration.
+        // Keep an already-enabled option operable so the user can explicitly disable it.
+        preference.setEnabled(supported || mEnabled);
         preference.setSummary(
                 supported
                         ? R.string.wifi_tether_5g_160mhz_summary
