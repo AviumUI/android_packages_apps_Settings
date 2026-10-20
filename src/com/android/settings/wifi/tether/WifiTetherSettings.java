@@ -99,6 +99,9 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
     static final String KEY_WIFI_TETHER_MAX_CLIENTS =
             WifiTetherMaxClientsPreferenceController.PREF_KEY;
     @VisibleForTesting
+    static final String KEY_WIFI_TETHER_FIXED_CHANNEL =
+            WifiTetherFixedChannelPreferenceController.PREF_KEY;
+    @VisibleForTesting
     static final String KEY_WIFI_TETHER_CHANNEL =
             WifiTetherChannelPreferenceController.PREF_KEY;
     @VisibleForTesting
@@ -167,7 +170,22 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
     private Preference mDevicesUsagePreference;
     private Preference mHotspotDetailsPreference;
     private WifiManager mWifiManager;
+    private Bundle mInterfaceTxPowerMbm = new Bundle();
+    private int mHotspotDetailsGeneration;
     private boolean mIsSoftApInfoCallbackRegistered;
+    private boolean mIsCountryCallbackRegistered;
+    private final WifiManager.ActiveCountryCodeChangedCallback mCountryCallback =
+            new WifiManager.ActiveCountryCodeChangedCallback() {
+                @Override
+                public void onActiveCountryCodeChanged(@NonNull String countryCode) {
+                    updateDisplayWithNewConfig();
+                }
+
+                @Override
+                public void onCountryCodeInactive() {
+                    updateDisplayWithNewConfig();
+                }
+            };
     private final List<SoftApInfo> mSoftApInfos = new ArrayList<>();
     private final WifiManager.SoftApCallback mSoftApInfoCallback =
             new WifiManager.SoftApCallback() {
@@ -334,6 +352,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
             context.registerReceiver(mTetherChangeReceiver, TETHER_STATE_CHANGE_FILTER,
                     Context.RECEIVER_EXPORTED_UNAUDITED);
             registerSoftApInfoCallback(context);
+            registerCountryCallback(context);
             // The intent WIFI_AP_STATE_CHANGED_ACTION is not sticky intent anymore after SC-V2
             // Handle the initial state after register the receiver.
             updateDisplayWithNewConfig();
@@ -354,7 +373,9 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         if (context != null) {
             context.unregisterReceiver(mTetherChangeReceiver);
             unregisterSoftApInfoCallback();
+            unregisterCountryCallback();
         }
+        mHotspotDetailsGeneration++;
         mDevicesUsageRefreshGeneration++;
         mHandler.removeCallbacks(mDevicesUsageRefreshRunnable);
     }
@@ -461,6 +482,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         }
         if (mChannelPreferenceController != null) {
             mChannelPreferenceController.setupFixedChannel(configBuilder);
+            mChannelPreferenceController.preservePinnedChannels(configBuilder, currentConfig);
         }
         return configBuilder.build();
     }
@@ -473,6 +495,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         use(WifiTetherPasswordPreferenceController.class).updateDisplay();
         use(WifiTetherMaximizeCompatibilityPreferenceController.class).updateDisplay();
         use(WifiTetherMaxClientsPreferenceController.class).updateDisplay();
+        use(WifiTetherFixedChannelPreferenceController.class).updateDisplay();
         use(WifiTether160MhzPreferenceController.class).updateDisplay();
         if (mChannelPreferenceController != null && m160MhzPreferenceController != null) {
             mChannelPreferenceController.setRequire5g160Mhz(
@@ -517,6 +540,27 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         updateHotspotDetailsSummary();
     }
 
+    private void registerCountryCallback(Context context) {
+        if (mWifiManager == null || mIsCountryCallbackRegistered) return;
+        try {
+            mWifiManager.registerActiveCountryCodeChangedCallback(
+                    context.getMainExecutor(), mCountryCallback);
+            mIsCountryCallbackRegistered = true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to register country-code callback", e);
+        }
+    }
+
+    private void unregisterCountryCallback() {
+        if (mWifiManager == null || !mIsCountryCallbackRegistered) return;
+        try {
+            mWifiManager.unregisterActiveCountryCodeChangedCallback(mCountryCallback);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to unregister country-code callback", e);
+        }
+        mIsCountryCallbackRegistered = false;
+    }
+
     private void registerSoftApInfoCallback(Context context) {
         if (mWifiManager == null || mIsSoftApInfoCallbackRegistered) {
             return;
@@ -558,11 +602,41 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
     private void showHotspotDetailsDialog() {
         SoftApConfiguration config =
                 mWifiManager != null ? mWifiManager.getSoftApConfiguration() : null;
-        new AlertDialog.Builder(requireContext())
+        // Power is live driver state: do not show values cached from a previous AP session.
+        mInterfaceTxPowerMbm = new Bundle();
+        final int generation = ++mHotspotDetailsGeneration;
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.wifi_tether_hotspot_details_title)
                 .setMessage(buildHotspotDetailsMessage(config))
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
+        ThreadUtils.postOnBackgroundThread(() -> {
+            Bundle power = new Bundle();
+            try {
+                if (mWifiManager != null) power = mWifiManager.getInterfaceTxPowerMbm();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Unable to query hotspot transmit power", e);
+            }
+            final Bundle result = power;
+            ThreadUtils.postOnMainThread(() -> {
+                if (!isAdded() || !isResumed() || !dialog.isShowing()
+                        || generation != mHotspotDetailsGeneration) return;
+                mInterfaceTxPowerMbm = result;
+                dialog.setMessage(buildHotspotDetailsMessage(config));
+            });
+        });
+    }
+
+    private String formatLiveTxPower() {
+        StringJoiner joiner = new StringJoiner(", ");
+        for (SoftApInfo info : mSoftApInfos) {
+            String iface = info.getApInstanceIdentifier();
+            if (iface != null && mInterfaceTxPowerMbm.containsKey(iface)) {
+                joiner.add(String.format(java.util.Locale.getDefault(), "%s: %.2f dBm",
+                        iface, mInterfaceTxPowerMbm.getInt(iface) / 100.0));
+            }
+        }
+        return joiner.toString();
     }
 
     private String buildHotspotDetailsMessage(@Nullable SoftApConfiguration config) {
@@ -578,7 +652,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         appendDetail(
                 builder,
                 R.string.wifi_tether_hotspot_details_txpower,
-                getString(R.string.wifi_tether_hotspot_details_unavailable));
+                formatLiveTxPower());
         appendDetail(
                 builder,
                 R.string.wifi_tether_hotspot_details_band,
@@ -845,6 +919,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
                 keys.add(KEY_WIFI_TETHER_DATA_LIMIT);
                 keys.add(KEY_WIFI_TETHER_ADVANCED_SETTINGS_CATEGORY);
                 keys.add(KEY_WIFI_TETHER_CHANNEL);
+                keys.add(KEY_WIFI_TETHER_FIXED_CHANNEL);
                 keys.add(KEY_WIFI_TETHER_5G_160MHZ);
                 keys.add(KEY_WIFI_TETHER_WIFI_VERSION);
                 keys.add(KEY_WIFI_TETHER_HOTSPOT_DETAILS);
