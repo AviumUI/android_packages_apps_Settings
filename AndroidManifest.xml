@@ -5410,11 +5410,28 @@
                     <action android:name="android.settings.panel.action.VOLUME" />
                     <category android:name="android.intent.category.DEFAULT" />
                 </intent-filter>
-                <intent-filter>
-                    <action android:name="android.settings.panel.action.APP_VOLUME" />
-                    <category android:name="android.intent.category.DEFAULT" />
-                </intent-filter>
         </activity>
+
+        <activity android:name=".media.AppVolumePanelActivity"
+            android:label="@string/app_volume"
+            android:theme="@style/Theme.AppVolumePanel"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.settings.panel.action.APP_VOLUME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service android:name=".media.AppVolumePanelService"
+            android:exported="true"
+            android:permission="android.permission.STATUS_BAR_SERVICE">
+            <intent-filter>
+                <action android:name="android.settings.panel.action.APP_VOLUME" />
+            </intent-filter>
+        </service>
 
         <activity android:name=".wifi.addappnetworks.AddAppNetworksActivity"
                   android:label="@string/settings_panel_title"
