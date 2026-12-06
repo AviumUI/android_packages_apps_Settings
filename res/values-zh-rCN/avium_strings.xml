@@ -36,6 +36,23 @@
     <string name="app_volume">应用音量控制</string>
     <string name="app_volume_title">控制特定应用的音量</string>
     <string name="app_volume_summary">在音量条中显示应用音量控制按钮</string>
+    <string name="multi_audio_focus_title">允许多个应用同时发声</string>
+    <string name="multi_audio_focus_summary">允许多个应用同时播放声音，互不打断</string>
+    <string name="app_volume_multi_audio_summary_short">同时播放声音，互不打断</string>
+    <plurals name="app_volume_active_count">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个应用正在播放</item>
+    </plurals>
+    <string name="app_volume_status_playing">正在播放</string>
+    <string name="app_volume_status_paused">已暂停</string>
+    <string name="app_volume_muted">已静音</string>
+    <string name="app_volume_reset_all">重置</string>
+    <string name="app_volume_reset_all_cd">将所有应用音量重置为 100%</string>
+    <string name="app_volume_mute_cd">静音 <xliff:g id="app_name" example="音乐">%1$s</xliff:g></string>
+    <string name="app_volume_unmute_cd">取消静音 <xliff:g id="app_name" example="音乐">%1$s</xliff:g></string>
+    <string name="app_volume_slider_cd"><xliff:g id="app_name" example="音乐">%1$s</xliff:g> 音量</string>
+    <string name="app_volume_empty_title">暂无正在播放音频的应用</string>
+    <string name="app_volume_empty_summary">当应用开始播放声音时，可在此单独调节音量或静音</string>
+    <string name="app_volume_sound_settings">声音设置</string>
     <!-- AOD schedule -->
     <string name="avium_aod_category_title">屏幕常亮设置</string>
     <string name="avium_aod_schedule_title">定时</string>

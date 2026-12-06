@@ -35,6 +35,24 @@
     <string name="app_volume">App volume</string>
     <string name="app_volume_title">Per-app volume control</string>
     <string name="app_volume_summary">Show per-app volume button into volume dialog</string>
+    <string name="multi_audio_focus_title">Allow multiple apps to play audio</string>
+    <string name="multi_audio_focus_summary">Let multiple apps play sound at the same time without interrupting each other</string>
+    <string name="app_volume_multi_audio_summary_short">Play audio together without pausing</string>
+    <plurals name="app_volume_active_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> app playing</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> apps playing</item>
+    </plurals>
+    <string name="app_volume_status_playing">Playing</string>
+    <string name="app_volume_status_paused">Paused</string>
+    <string name="app_volume_muted">Muted</string>
+    <string name="app_volume_reset_all">Reset</string>
+    <string name="app_volume_reset_all_cd">Reset all app volumes to 100%</string>
+    <string name="app_volume_mute_cd">Mute <xliff:g id="app_name" example="Music">%1$s</xliff:g></string>
+    <string name="app_volume_unmute_cd">Unmute <xliff:g id="app_name" example="Music">%1$s</xliff:g></string>
+    <string name="app_volume_slider_cd"><xliff:g id="app_name" example="Music">%1$s</xliff:g> volume</string>
+    <string name="app_volume_empty_title">No apps playing audio</string>
+    <string name="app_volume_empty_summary">Apps will appear here once they start playing sound</string>
+    <string name="app_volume_sound_settings">Sound settings</string>
     <!-- AOD schedule -->
     <string name="avium_aod_category_title">AOD settings</string>
     <string name="avium_aod_schedule_title">Schedule</string>
