@@ -50,8 +50,4 @@
     <string name="app_volume_empty_title">目前沒有播放音訊的應用程式</string>
     <string name="app_volume_empty_summary">應用程式開始播放聲音時，可在此單獨調整音量或靜音</string>
     <string name="app_volume_sound_settings">聲音設定</string>
-    <string name="avium_app_launch_reset">清除應用程式跳轉授權</string>
-    <string name="avium_app_launch_reset_summary">清除已記住的允許規則，應用程式跳轉時將重新詢問。</string>
-    <string name="avium_app_launch_reset_done">應用程式跳轉授權已清除</string>
-    <string name="avium_app_launch_reset_failed">無法清除應用程式跳轉授權</string>
 </resources>
