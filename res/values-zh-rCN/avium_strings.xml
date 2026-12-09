@@ -61,4 +61,13 @@
     <string name="avium_aod_schedule_end_time_title">结束时间</string>
     <string name="avium_aod_shake_title">摇动显示</string>
     <string name="avium_aod_shake_summary">摇动设备以触发屏幕常亮10秒</string>
+    <!-- Clipboard access -->
+    <string name="avium_clipboard_access_title">剪切板权限</string>
+    <string name="avium_clipboard_access_system_default">默认允许（系统应用）</string>
+    <string name="avium_clipboard_access_summary_format">读取：<xliff:g id="read_policy" example="始终允许">%1$s</xliff:g> · 写入：<xliff:g id="write_policy" example="每次询问">%2$s</xliff:g></string>
+    <string name="avium_clipboard_policy_ask">每次询问</string>
+    <string name="avium_clipboard_policy_allow_always">始终允许</string>
+    <string name="avium_clipboard_policy_allow_foreground">仅在使用时允许</string>
+    <string name="avium_clipboard_policy_allow_temporary">仅限这段时间</string>
+    <string name="avium_clipboard_policy_deny_always">始终拒绝</string>
 </resources>

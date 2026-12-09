@@ -61,4 +61,13 @@
     <string name="avium_aod_schedule_end_time_title">End time</string>
     <string name="avium_aod_shake_title">Shake to show</string>
     <string name="avium_aod_shake_summary">Shake the device to show 10s</string>
+    <!-- Clipboard access -->
+    <string name="avium_clipboard_access_title">Clipboard access</string>
+    <string name="avium_clipboard_access_system_default">Allowed by default (system app)</string>
+    <string name="avium_clipboard_access_summary_format">Read: <xliff:g id="read_policy" example="Always allow">%1$s</xliff:g> · Write: <xliff:g id="write_policy" example="Ask every time">%2$s</xliff:g></string>
+    <string name="avium_clipboard_policy_ask">Ask every time</string>
+    <string name="avium_clipboard_policy_allow_always">Always allow</string>
+    <string name="avium_clipboard_policy_allow_foreground">While using</string>
+    <string name="avium_clipboard_policy_allow_temporary">Temporary</string>
+    <string name="avium_clipboard_policy_deny_always">Always deny</string>
 </resources>
