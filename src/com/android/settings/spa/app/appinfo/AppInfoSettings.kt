@@ -174,6 +174,7 @@ private fun AppInfoSettings(packageInfoPresenter: PackageInfoPresenter) {
             WriteSystemPreferencesAppListProvider.InfoPageEntryItem(app)
             Enable16KbAppCompatPreference(app, packageInfoPresenter)
             UsageDataAppListProvider.InfoPageEntryItem(app)
+            AppClipboardPreference(app)
         }
 
         Category(title = stringResource(R.string.app_install_details_group_title)) {

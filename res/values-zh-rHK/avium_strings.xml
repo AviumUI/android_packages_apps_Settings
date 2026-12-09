@@ -50,4 +50,13 @@
     <string name="app_volume_empty_title">目前沒有播放音訊的應用程式</string>
     <string name="app_volume_empty_summary">應用程式開始播放聲音時，可在此單獨調整音量或靜音</string>
     <string name="app_volume_sound_settings">聲音設定</string>
+    <!-- Clipboard access -->
+    <string name="avium_clipboard_access_title">剪貼簿權限</string>
+    <string name="avium_clipboard_access_system_default">預設允許（系統應用程式）</string>
+    <string name="avium_clipboard_access_summary_format">讀取：<xliff:g id="read_policy" example="一律允許">%1$s</xliff:g> · 寫入：<xliff:g id="write_policy" example="每次詢問">%2$s</xliff:g></string>
+    <string name="avium_clipboard_policy_ask">每次詢問</string>
+    <string name="avium_clipboard_policy_allow_always">一律允許</string>
+    <string name="avium_clipboard_policy_allow_foreground">僅在使用時允許</string>
+    <string name="avium_clipboard_policy_allow_temporary">僅限這段時間</string>
+    <string name="avium_clipboard_policy_deny_always">一律拒絕</string>
 </resources>
