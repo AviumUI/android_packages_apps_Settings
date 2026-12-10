@@ -33,6 +33,18 @@
     <string name="app_volume">應用程式音量</string>
     <string name="app_volume_title">個別應用控制音量</string>
     <string name="app_volume_summary">允許為每個應用設定不同的音量</string>
+    <string name="app_volume_ui_style_title">應用程式音量介面樣式</string>
+    <string-array name="app_volume_ui_style_entries">
+        <item>底部面板（預設）</item>
+        <item>在音量列旁展開</item>
+    </string-array>
+    <string name="app_volume_default_expanded_title">預設展開應用程式音量</string>
+    <string name="app_volume_default_expanded_summary">開啟音量列時自動展開各個應用程式的音量滑桿</string>
+    <string name="app_volume_key_control_title">音量鍵預設調整對象</string>
+    <string-array name="app_volume_key_control_entries">
+        <item>媒體音量（預設）</item>
+        <item>目前活動應用程式音量</item>
+    </string-array>
     <string name="multi_audio_focus_title">允許多個應用程式同時發聲</string>
     <string name="multi_audio_focus_summary">允許多個應用程式同時播放聲音，互不中斷</string>
     <string name="app_volume_multi_audio_summary_short">同時播放聲音，互不中斷</string>

@@ -35,6 +35,18 @@
     <string name="app_volume">App volume</string>
     <string name="app_volume_title">Per-app volume control</string>
     <string name="app_volume_summary">Show per-app volume button into volume dialog</string>
+    <string name="app_volume_ui_style_title">Per-app volume style</string>
+    <string-array name="app_volume_ui_style_entries">
+        <item>Bottom sheet panel (Default)</item>
+        <item>Expand beside volume bar</item>
+    </string-array>
+    <string name="app_volume_default_expanded_title">Expand app volumes by default</string>
+    <string name="app_volume_default_expanded_summary">Automatically expand per-app volume sliders beside the volume bar</string>
+    <string name="app_volume_key_control_title">Volume keys default target</string>
+    <string-array name="app_volume_key_control_entries">
+        <item>Media volume (Default)</item>
+        <item>Active app volume</item>
+    </string-array>
     <string name="multi_audio_focus_title">Allow multiple apps to play audio</string>
     <string name="multi_audio_focus_summary">Let multiple apps play sound at the same time without interrupting each other</string>
     <string name="app_volume_multi_audio_summary_short">Play audio together without pausing</string>

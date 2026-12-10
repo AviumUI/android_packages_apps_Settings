@@ -185,6 +185,36 @@
             android:defaultValue="false"
             android:order="-109"/>
 
+        <ListPreference
+            android:key="app_volume_ui_style"
+            android:title="@string/app_volume_ui_style_title"
+            android:dialogTitle="@string/app_volume_ui_style_title"
+            android:entries="@array/app_volume_ui_style_entries"
+            android:entryValues="@array/app_volume_ui_style_values"
+            android:summary="%s"
+            android:persistent="false"
+            android:order="-108"
+            settings:controller="com.android.settings.media.AppVolumeUiStylePreferenceController"/>
+
+        <SwitchPreferenceCompat
+            android:key="app_volume_default_expanded"
+            android:title="@string/app_volume_default_expanded_title"
+            android:summary="@string/app_volume_default_expanded_summary"
+            android:persistent="false"
+            android:order="-108"
+            settings:controller="com.android.settings.media.AppVolumeDefaultExpandedPreferenceController"/>
+
+        <ListPreference
+            android:key="app_volume_key_control_active_app"
+            android:title="@string/app_volume_key_control_title"
+            android:dialogTitle="@string/app_volume_key_control_title"
+            android:entries="@array/app_volume_key_control_entries"
+            android:entryValues="@array/app_volume_key_control_values"
+            android:summary="%s"
+            android:persistent="false"
+            android:order="-108"
+            settings:controller="com.android.settings.media.AppVolumeKeyControlPreferenceController"/>
+
         <com.android.settings.preferences.SystemSettingSwitchPreference
             android:key="multi_audio_focus_enabled"
             android:title="@string/multi_audio_focus_title"
