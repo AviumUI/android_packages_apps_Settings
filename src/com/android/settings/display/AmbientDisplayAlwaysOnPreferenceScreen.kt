@@ -185,7 +185,11 @@ open class AmbientDisplayAlwaysOnPreferenceScreen(context: Context) :
                         +ambientWallpaperPreference
                     }
             }
-            +Category("avium_aod_group", R.string.avium_aod_category_title) += {
+            +Category(
+                "avium_aod_group",
+                R.string.avium_aod_category_title,
+                R.string.avium_aod_category_title,
+            ) += {
                 +AviumAodSwitchPreference(
                     context,
                     AviumAodSwitchPreference.KEY_SCHEDULE,

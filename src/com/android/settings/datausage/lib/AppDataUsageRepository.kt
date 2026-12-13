@@ -47,6 +47,15 @@ class AppDataUsageRepository(
         carrierId: Int?,
         startTime: Long,
         endTime: Long,
+    ): List<Pair<AppItem, Int>> {
+        val buckets = networkStatsRepository.queryBuckets(startTime, endTime)
+        return getAppPercent(carrierId, buckets)
+    }
+
+    fun getAppPercent(
+        carrierId: Int?,
+        startTime: Long,
+        endTime: Long,
         totalUsage: Long,
     ): List<Pair<AppItem, Int>> {
         val buckets = networkStatsRepository.queryBuckets(startTime, endTime)
