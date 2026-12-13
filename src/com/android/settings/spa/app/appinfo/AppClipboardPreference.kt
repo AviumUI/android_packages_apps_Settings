@@ -40,13 +40,33 @@ import org.avium.app.ClipboardAccessManager
 
 private const val TAG = "AppClipboardPreference"
 private const val PERMISSION_PACKAGE = "org.avium.permission"
-private const val CLIPBOARD_ACTIVITY =
-    "org.avium.permission.ui.clipboard.AppClipboardPermissionActivity"
+private const val CLIPBOARD_READ_ACTIVITY =
+    "org.avium.permission.ui.clipboard.AppClipboardReadPermissionAlias"
+private const val CLIPBOARD_WRITE_ACTIVITY =
+    "org.avium.permission.ui.clipboard.AppClipboardWritePermissionAlias"
 
 @Composable
 fun AppClipboardPreference(app: ApplicationInfo) {
+    AppClipboardOpPreference(
+        app = app,
+        op = ClipboardAccessManager.OP_READ,
+        titleRes = R.string.avium_clipboard_read_title,
+    )
+    AppClipboardOpPreference(
+        app = app,
+        op = ClipboardAccessManager.OP_WRITE,
+        titleRes = R.string.avium_clipboard_write_title,
+    )
+}
+
+@Composable
+private fun AppClipboardOpPreference(
+    app: ApplicationInfo,
+    op: Int,
+    titleRes: Int,
+) {
     val context = LocalContext.current
-    val presenter = remember(app) { AppClipboardPresenter(context, app) }
+    val presenter = remember(app, op) { AppClipboardPresenter(context, app, op) }
     val available by presenter.isAvailableFlow.collectAsStateWithLifecycle(initialValue = false)
     if (!available) return
 
@@ -55,7 +75,7 @@ fun AppClipboardPreference(app: ApplicationInfo) {
     )
     Preference(
         object : PreferenceModel {
-            override val title = stringResource(R.string.avium_clipboard_access_title)
+            override val title = stringResource(titleRes)
             override val summary = { summary }
             override val enabled = { presenter.isEnabled() }
             override val onClick = presenter::startActivity
@@ -66,6 +86,7 @@ fun AppClipboardPreference(app: ApplicationInfo) {
 private class AppClipboardPresenter(
     private val context: Context,
     private val app: ApplicationInfo,
+    private val op: Int,
 ) {
     private val manager: ClipboardAccessManager? =
         context.getSystemService(ClipboardAccessManager::class.java)
@@ -99,13 +120,7 @@ private class AppClipboardPresenter(
             if (isSys && !mgr.isSystemAppManaged(app.packageName, userId)) {
                 context.getString(R.string.avium_clipboard_access_system_default)
             } else {
-                val readPolicy = policyLabel(mgr.getPolicy(app.packageName, ClipboardAccessManager.OP_READ, userId))
-                val writePolicy = policyLabel(mgr.getPolicy(app.packageName, ClipboardAccessManager.OP_WRITE, userId))
-                context.getString(
-                    R.string.avium_clipboard_access_summary_format,
-                    readPolicy,
-                    writePolicy,
-                )
+                policyLabel(mgr.getPolicy(app.packageName, op, userId))
             }
         } catch (_: RuntimeException) {
             ""
@@ -125,9 +140,15 @@ private class AppClipboardPresenter(
     )
 
     private fun buildLaunchIntent(): Intent = Intent().apply {
-        component = ComponentName(PERMISSION_PACKAGE, CLIPBOARD_ACTIVITY)
+        val activityClass = if (op == ClipboardAccessManager.OP_WRITE) {
+            CLIPBOARD_WRITE_ACTIVITY
+        } else {
+            CLIPBOARD_READ_ACTIVITY
+        }
+        component = ComponentName(PERMISSION_PACKAGE, activityClass)
         putExtra(ClipboardAccessManager.EXTRA_PACKAGE_NAME, app.packageName)
         putExtra(ClipboardAccessManager.EXTRA_USER_ID, app.userId)
+        putExtra(ClipboardAccessManager.EXTRA_OP, op)
     }
 
     fun startActivity() {

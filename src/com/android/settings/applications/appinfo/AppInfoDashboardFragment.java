@@ -223,15 +223,19 @@ public class AppInfoDashboardFragment extends DashboardFragment
         longBackgroundTasks.setPackageName(packageName);
         longBackgroundTasks.setParentFragment(this);
 
-        final AppClipboardPreferenceController clipboardAccess =
-                use(AppClipboardPreferenceController.class);
-        clipboardAccess.setParentFragment(this);
+        final AppClipboardPreferenceController.Read clipboardRead =
+                use(AppClipboardPreferenceController.Read.class);
+        clipboardRead.setParentFragment(this);
+
+        final AppClipboardPreferenceController.Write clipboardWrite =
+                use(AppClipboardPreferenceController.Write.class);
+        clipboardWrite.setParentFragment(this);
 
         final AdvancedAppInfoPreferenceCategoryController advancedAppInfo =
                 use(AdvancedAppInfoPreferenceCategoryController.class);
         advancedAppInfo.setChildren(Arrays.asList(writeSystemSettings, drawOverlay, pip,
                 externalSource, acrossProfiles, alarmsAndReminders, longBackgroundTasks,
-                clipboardAccess));
+                clipboardRead, clipboardWrite));
         advancedAppInfo.setAppEntry(mAppEntry);
 
         final AppLocalePreferenceController appLocale =

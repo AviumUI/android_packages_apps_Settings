@@ -32,17 +32,30 @@ import com.android.settings.R;
 import org.avium.app.ClipboardAccessManager;
 
 /**
- * App Info preference controller for opening per-app clipboard permissions in AviumPermission.
+ * Base App Info preference controller for opening per-app clipboard read/write permissions
+ * in AviumPermission.
  */
 public class AppClipboardPreferenceController extends AppInfoPreferenceControllerBase {
 
     private static final String TAG = "AppClipboardPrefCtrl";
     private static final String PERMISSION_PACKAGE = "org.avium.permission";
-    private static final String CLIPBOARD_ACTIVITY =
-            "org.avium.permission.ui.clipboard.AppClipboardPermissionActivity";
+    private static final String CLIPBOARD_READ_ACTIVITY =
+            "org.avium.permission.ui.clipboard.AppClipboardReadPermissionAlias";
+    private static final String CLIPBOARD_WRITE_ACTIVITY =
+            "org.avium.permission.ui.clipboard.AppClipboardWritePermissionAlias";
+    private static final String KEY_WRITE = "avium_clipboard_write_access";
+
+    private final int mOp;
 
     public AppClipboardPreferenceController(Context context, String key) {
+        this(context, key, KEY_WRITE.equals(key)
+                ? ClipboardAccessManager.OP_WRITE
+                : ClipboardAccessManager.OP_READ);
+    }
+
+    protected AppClipboardPreferenceController(Context context, String key, int op) {
         super(context, key);
+        mOp = op;
     }
 
     @Override
@@ -58,7 +71,7 @@ public class AppClipboardPreferenceController extends AppInfoPreferenceControlle
         }
         final int userId = UserHandle.getUserId(appInfo.uid);
         if (mContext.getPackageManager().resolveActivityAsUser(
-                buildLaunchIntent(appInfo.packageName, userId), 0, userId) == null) {
+                buildLaunchIntent(appInfo.packageName, userId, mOp), 0, userId) == null) {
             return CONDITIONALLY_UNAVAILABLE;
         }
         try {
@@ -85,12 +98,7 @@ public class AppClipboardPreferenceController extends AppInfoPreferenceControlle
             if (isSys && !manager.isSystemAppManaged(appInfo.packageName, userId)) {
                 return mContext.getString(R.string.avium_clipboard_access_system_default);
             }
-            final String readPolicy = policyLabel(manager.getPolicy(
-                    appInfo.packageName, ClipboardAccessManager.OP_READ, userId));
-            final String writePolicy = policyLabel(manager.getPolicy(
-                    appInfo.packageName, ClipboardAccessManager.OP_WRITE, userId));
-            return mContext.getString(
-                    R.string.avium_clipboard_access_summary_format, readPolicy, writePolicy);
+            return policyLabel(manager.getPolicy(appInfo.packageName, mOp, userId));
         } catch (RuntimeException e) {
             return "";
         }
@@ -108,7 +116,7 @@ public class AppClipboardPreferenceController extends AppInfoPreferenceControlle
         try {
             final int userId = UserHandle.getUserId(appInfo.uid);
             mContext.startActivityAsUser(
-                    buildLaunchIntent(appInfo.packageName, userId),
+                    buildLaunchIntent(appInfo.packageName, userId, mOp),
                     UserHandle.getUserHandleForUid(appInfo.uid));
             return true;
         } catch (RuntimeException e) {
@@ -142,11 +150,27 @@ public class AppClipboardPreferenceController extends AppInfoPreferenceControlle
         }
     }
 
-    private static Intent buildLaunchIntent(String packageName, int userId) {
+    private static Intent buildLaunchIntent(String packageName, int userId, int op) {
         final Intent intent = new Intent();
-        intent.setComponent(new ComponentName(PERMISSION_PACKAGE, CLIPBOARD_ACTIVITY));
+        final String activityClass = op == ClipboardAccessManager.OP_WRITE
+                ? CLIPBOARD_WRITE_ACTIVITY
+                : CLIPBOARD_READ_ACTIVITY;
+        intent.setComponent(new ComponentName(PERMISSION_PACKAGE, activityClass));
         intent.putExtra(ClipboardAccessManager.EXTRA_PACKAGE_NAME, packageName);
         intent.putExtra(ClipboardAccessManager.EXTRA_USER_ID, userId);
+        intent.putExtra(ClipboardAccessManager.EXTRA_OP, op);
         return intent;
+    }
+
+    public static final class Read extends AppClipboardPreferenceController {
+        public Read(Context context, String key) {
+            super(context, key, ClipboardAccessManager.OP_READ);
+        }
+    }
+
+    public static final class Write extends AppClipboardPreferenceController {
+        public Write(Context context, String key) {
+            super(context, key, ClipboardAccessManager.OP_WRITE);
+        }
     }
 }
