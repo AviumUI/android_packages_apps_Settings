@@ -42,6 +42,9 @@ class AviumAodScheduleTimePreference(
     private lateinit var lifecycleContext: PreferenceLifecycleContext
     private var contentObserver: ContentObserver? = null
 
+    override val purpose: Int
+        get() = title
+
     override val indexable
         get() = false
 
