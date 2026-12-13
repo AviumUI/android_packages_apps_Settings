@@ -24,7 +24,7 @@ import android.os.UserHandle
 import android.provider.Settings
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.preference.ListPreference
+import androidx.preference.DropDownPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceScreen
 import com.android.settings.core.BasePreferenceController
@@ -36,7 +36,7 @@ class AppVolumeUiStylePreferenceController(
     Preference.OnPreferenceChangeListener,
     DefaultLifecycleObserver {
 
-    private var preference: ListPreference? = null
+    private var preference: DropDownPreference? = null
     private var isObserverRegistered = false
 
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -57,7 +57,7 @@ class AppVolumeUiStylePreferenceController(
 
     override fun displayPreference(screen: PreferenceScreen) {
         super.displayPreference(screen)
-        preference = screen.findPreference<ListPreference>(preferenceKey)?.apply {
+        preference = screen.findPreference<DropDownPreference>(preferenceKey)?.apply {
             onPreferenceChangeListener = this@AppVolumeUiStylePreferenceController
         }
         refreshPreference()
@@ -65,14 +65,14 @@ class AppVolumeUiStylePreferenceController(
 
     override fun updateState(preference: Preference) {
         super.updateState(preference)
-        val listPref = preference as? ListPreference ?: return
+        val dropDownPref = preference as? DropDownPreference ?: return
         val style = Settings.System.getIntForUser(
             mContext.contentResolver,
             Settings.System.APP_VOLUME_UI_STYLE,
             STYLE_BOTTOM_SHEET,
             UserHandle.USER_CURRENT,
         )
-        listPref.value = style.toString()
+        dropDownPref.value = style.toString()
     }
 
     override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
@@ -83,7 +83,7 @@ class AppVolumeUiStylePreferenceController(
             parsed,
             UserHandle.USER_CURRENT,
         )
-        (preference as? ListPreference)?.value = parsed.toString()
+        (preference as? DropDownPreference)?.value = parsed.toString()
         return true
     }
 

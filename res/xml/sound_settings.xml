@@ -194,10 +194,9 @@
             android:defaultValue="false"
             android:order="-109"/>
 
-        <ListPreference
+        <DropDownPreference
             android:key="app_volume_ui_style"
             android:title="@string/app_volume_ui_style_title"
-            android:dialogTitle="@string/app_volume_ui_style_title"
             android:entries="@array/app_volume_ui_style_entries"
             android:entryValues="@array/app_volume_ui_style_values"
             android:summary="%s"
@@ -213,10 +212,9 @@
             android:order="-108"
             settings:controller="com.android.settings.media.AppVolumeDefaultExpandedPreferenceController"/>
 
-        <ListPreference
+        <DropDownPreference
             android:key="app_volume_key_control_active_app"
             android:title="@string/app_volume_key_control_title"
-            android:dialogTitle="@string/app_volume_key_control_title"
             android:entries="@array/app_volume_key_control_entries"
             android:entryValues="@array/app_volume_key_control_values"
             android:summary="%s"
