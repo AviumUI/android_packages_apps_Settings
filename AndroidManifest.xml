@@ -983,8 +983,7 @@
 
         <receiver
             android:name=".wifi.tether.WifiTetherDataLimitReceiver"
-            android:exported="true"
-            android:permission="android.permission.NETWORK_SETTINGS">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.net.wifi.WIFI_AP_STATE_CHANGED" />
