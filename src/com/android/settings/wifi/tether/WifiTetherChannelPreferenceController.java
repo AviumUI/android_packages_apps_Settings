@@ -56,6 +56,7 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
     private final List<ChannelOption> mChannelOptions = new ArrayList<>();
     private SoftApCapability mSoftApCapability;
     private String mChannelValue = AUTO_VALUE;
+    private boolean mChannelSelectionChanged;
     private boolean mCurrentConfigHasMultipleFixedChannels;
     private boolean mRequire5g160Mhz;
 
@@ -81,10 +82,8 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
         final SoftApConfiguration config = mWifiManager.getSoftApConfiguration();
         rebuildChannelOptions(config);
         mChannelValue = getChannelValue(config);
+        mChannelSelectionChanged = false;
 
-        if (mRequire5g160Mhz && !isCurrentChannel160MhzCapable()) {
-            mChannelValue = AUTO_VALUE;
-        }
         ensureCurrentChannelOption();
         if (mPreference instanceof ListPreference) {
             final ListPreference preference = (ListPreference) mPreference;
@@ -104,6 +103,7 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
             return false;
         }
         mChannelValue = (String) newValue;
+        mChannelSelectionChanged = true;
         updateSummary(preference);
         if (mListener != null) {
             mListener.onTetherConfigUpdated(this);
@@ -120,9 +120,6 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
 
     public void setRequire5g160Mhz(boolean require5g160Mhz) {
         mRequire5g160Mhz = require5g160Mhz;
-        if (mRequire5g160Mhz && !isCurrentChannel160MhzCapable()) {
-            mChannelValue = AUTO_VALUE;
-        }
     }
 
     /**
@@ -130,7 +127,8 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
      */
     public void resetChannelIfAutomatic(SoftApConfiguration.Builder builder,
             SoftApConfiguration currentConfig) {
-        if (builder == null || currentConfig == null || !AUTO_VALUE.equals(mChannelValue)
+        if (builder == null || currentConfig == null || !mChannelSelectionChanged
+                || !AUTO_VALUE.equals(mChannelValue)
                 || mRequire5g160Mhz) {
             return;
         }
@@ -145,11 +143,39 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
     }
 
     /**
+     * Keeps a fixed framework channel when this screen has not explicitly changed the channel.
+     * This protects it from unrelated SSID/password/bandwidth saves built from a stale fragment.
+     */
+    public void preserveCurrentChannelIfUnchanged(SoftApConfiguration.Builder builder,
+            SoftApConfiguration currentConfig) {
+        if (builder == null || currentConfig == null || mChannelSelectionChanged
+                || !AUTO_VALUE.equals(mChannelValue)) {
+            return;
+        }
+        SparseIntArray channels = currentConfig.getChannels();
+        if (channels.size() == 1 && channels.valueAt(0) > 0) {
+            builder.setChannels(channels);
+        }
+    }
+
+    /** Restore pinned channels after other controllers update the builder. */
+    public void preservePinnedChannels(SoftApConfiguration.Builder builder,
+            SoftApConfiguration currentConfig) {
+        if (mChannelSelectionChanged || builder == null || currentConfig == null
+                || android.provider.Settings.Global.getInt(mContext.getContentResolver(),
+                        WifiTetherFixedChannelPreferenceController.SETTING, 0) == 0) {
+            return;
+        }
+        SparseIntArray channels = currentConfig.getChannels();
+        if (hasFixedChannel(channels)) builder.setChannels(channels);
+    }
+
+    /**
      * Applies the selected fixed channel to the Soft AP configuration.
      */
     @SuppressLint("NewApi")
     public void setupFixedChannel(SoftApConfiguration.Builder builder) {
-        if (builder == null) {
+        if (builder == null || !mChannelSelectionChanged) {
             return;
         }
         if (mRequire5g160Mhz) {
@@ -256,6 +282,14 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
     private void addChannelOption(ChannelOption option, Set<String> values) {
         if (values.add(option.value)) {
             mChannelOptions.add(option);
+        } else if (option.supports160Mhz) {
+            for (int i = 0; i < mChannelOptions.size(); i++) {
+                if (mChannelOptions.get(i).value.equals(option.value)
+                        && !mChannelOptions.get(i).supports160Mhz) {
+                    mChannelOptions.set(i, option);
+                    break;
+                }
+            }
         }
     }
 

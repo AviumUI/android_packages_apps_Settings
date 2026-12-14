@@ -69,6 +69,24 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
     private String mSelectedValue = WifiTetherChannelPreferenceController.AUTO_VALUE;
     private boolean mIsCallbackRegistered;
     private boolean mIs5g160MhzEnabled;
+    private boolean mIsCountryCallbackRegistered;
+    private String mActiveCountryCode;
+    private final WifiManager.ActiveCountryCodeChangedCallback mCountryCallback =
+            new WifiManager.ActiveCountryCodeChangedCallback() {
+                @Override
+                public void onActiveCountryCodeChanged(@NonNull String countryCode) {
+                    mActiveCountryCode = countryCode;
+                    mSoftApCapability = null;
+                    refreshPreferences();
+                }
+
+                @Override
+                public void onCountryCodeInactive() {
+                    mActiveCountryCode = null;
+                    mSoftApCapability = null;
+                    refreshPreferences();
+                }
+            };
 
     private final WifiManager.SoftApCallback mSoftApCallback = new WifiManager.SoftApCallback() {
         @Override
@@ -114,11 +132,32 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
                 Log.w(TAG, "Failed to register Soft AP callback", e);
             }
         }
+        if (mWifiManager != null && !mIsCountryCallbackRegistered) {
+            try {
+                mWifiManager.registerActiveCountryCodeChangedCallback(
+                        requireContext().getMainExecutor(), mCountryCallback);
+                mIsCountryCallbackRegistered = true;
+            } catch (SecurityException | UnsupportedOperationException e) {
+                Log.w(TAG, "Country-code callbacks unavailable", e);
+            }
+        }
+        refreshPreferences();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Country-code changes can happen outside Settings. Re-query the regulatory channel
+        // list whenever this page becomes visible instead of retaining the old region's list.
         refreshPreferences();
     }
 
     @Override
     public void onStop() {
+        if (mWifiManager != null && mIsCountryCallbackRegistered) {
+            mWifiManager.unregisterActiveCountryCodeChangedCallback(mCountryCallback);
+            mIsCountryCallbackRegistered = false;
+        }
         if (mWifiManager != null && mIsCallbackRegistered) {
             mWifiManager.unregisterSoftApCallback(mSoftApCallback);
             mIsCallbackRegistered = false;
@@ -233,9 +272,11 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
     private List<ChannelOption> getChannelOptions(BandOption bandOption, Set<String> values) {
         List<ChannelOption> options = new ArrayList<>();
         String bandLabel = getBandLabel(bandOption.softApBand);
+        boolean regulatoryQueryAvailable = false;
         try {
             List<WifiAvailableChannel> channels =
                     mWifiManager.getAllowedChannels(bandOption.scannerBand, OP_MODE_SAP);
+            regulatoryQueryAvailable = channels != null;
             if (channels != null) {
                 for (WifiAvailableChannel channel : channels) {
                     int channelNumber = ScanResult.convertFrequencyMhzToChannelIfSupported(
@@ -255,7 +296,11 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
             Log.d(TAG, "Allowed channel query unavailable for band " + bandOption.scannerBand, e);
         }
 
-        if (options.isEmpty() && mSoftApCapability != null) {
+        // An empty live result means this band is unavailable. Do not replace it with
+        // stale capability data from the previous country code.
+        if (!regulatoryQueryAvailable && mSoftApCapability != null
+                && mActiveCountryCode != null
+                && mActiveCountryCode.equalsIgnoreCase(mSoftApCapability.getCountryCode())) {
             int[] channels = mSoftApCapability.getSupportedChannelList(bandOption.softApBand);
             for (int channel : channels) {
                 addChannelOption(options, values, bandOption.softApBand, channel,
@@ -271,6 +316,15 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
         ChannelOption option = new ChannelOption(band, channel, label, supports160Mhz);
         if (values.add(option.value)) {
             options.add(option);
+        } else if (supports160Mhz) {
+            // HALs may report the same primary frequency at several widths.
+            for (int i = 0; i < options.size(); i++) {
+                if (options.get(i).value.equals(option.value)
+                        && !options.get(i).supports160Mhz) {
+                    options.set(i, option);
+                    break;
+                }
+            }
         }
     }
 
@@ -317,7 +371,8 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
                 builder.setChannel(option.channel, option.band);
             }
             mWifiHotspotRepository.setSoftApConfiguration(builder.build());
-            mSelectedValue = option.value;
+            // Read back the framework's accepted configuration; the repository may reject
+            // a write while tethering restarts or sanitize an unsupported request.
             refreshPreferences();
         } catch (IllegalArgumentException | SecurityException e) {
             Log.e(TAG, "Failed to update hotspot channel: " + option.value, e);
