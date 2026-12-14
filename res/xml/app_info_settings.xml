@@ -209,6 +209,18 @@
             settings:searchable="false"
             settings:controller="com.android.settings.applications.appinfo.LongBackgroundTasksDetailsPreferenceController" />
 
+        <Preference
+            android:key="avium_clipboard_read_access"
+            android:title="@string/avium_clipboard_read_title"
+            android:summary="@string/summary_placeholder"
+            settings:controller="com.android.settings.applications.appinfo.AppClipboardPreferenceController$Read" />
+
+        <Preference
+            android:key="avium_clipboard_write_access"
+            android:title="@string/avium_clipboard_write_title"
+            android:summary="@string/summary_placeholder"
+            settings:controller="com.android.settings.applications.appinfo.AppClipboardPreferenceController$Write" />
+
     </PreferenceCategory>
 
     <!-- App installer info -->
