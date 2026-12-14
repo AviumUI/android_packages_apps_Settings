@@ -21,6 +21,7 @@ import static android.net.wifi.SoftApConfiguration.BAND_2GHZ;
 import static android.net.wifi.SoftApConfiguration.BAND_5GHZ;
 import static android.net.wifi.SoftApConfiguration.BAND_6GHZ;
 import static android.net.wifi.SoftApConfiguration.SECURITY_TYPE_OPEN;
+import static android.net.wifi.SoftApConfiguration.SECURITY_TYPE_WPA2_PSK;
 import static android.net.wifi.SoftApConfiguration.SECURITY_TYPE_WPA3_SAE;
 import static android.net.wifi.SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION;
 import static android.net.wifi.WifiAvailableChannel.OP_MODE_SAP;
@@ -97,6 +98,7 @@ public class WifiHotspotRepository {
     protected Boolean mIs6gBandSupported;
     protected SapBand mBand6g = new SapBand(WifiScanner.WIFI_BAND_6_GHZ);
     protected MutableLiveData<Boolean> m6gAvailable;
+    protected boolean mIsWpa3SaeSupported;
     protected ActiveCountryCodeChangedCallback mActiveCountryCodeChangedCallback;
 
     @VisibleForTesting
@@ -184,6 +186,7 @@ public class WifiHotspotRepository {
             Log.e(TAG, "Skip setSoftApConfiguration because hotspot is restarting.");
             return;
         }
+        config = sanitizeSoftApConfiguration(config);
         mWifiManager.setSoftApConfiguration(config);
         refresh();
         restartTetheringIfNeeded();
@@ -231,6 +234,7 @@ public class WifiHotspotRepository {
         }
         SoftApConfiguration config = mWifiManager.getSoftApConfiguration();
         int securityType = (config != null) ? config.getSecurityType() : SECURITY_TYPE_OPEN;
+        securityType = getSupportedSecurityType(securityType);
         log("updateSecurityType(), securityType:" + securityType);
         mSecurityType.setValue(securityType);
     }
@@ -242,6 +246,7 @@ public class WifiHotspotRepository {
      */
     public void setSecurityType(int securityType) {
         log("setSecurityType():" + securityType);
+        securityType = getSupportedSecurityType(securityType);
         if (mSecurityType == null) {
             getSecurityType();
         }
@@ -396,6 +401,11 @@ public class WifiHotspotRepository {
                 break;
         }
 
+        if (newSpeedHas6g && !isWpa3SaeSupported()) {
+            Log.w(TAG, "Skip 6 GHz hotspot because WPA3 SAE is not supported");
+            return;
+        }
+
         if (newSpeedHas6g && config.getSecurityType() != SECURITY_TYPE_WPA3_SAE) {
             // If we're moving to 6Ghz, set the security type to WPA3-SAE since 6GHz requires it.
             String password = generatePassword(config);
@@ -411,8 +421,10 @@ public class WifiHotspotRepository {
             // for maximum compatibility.
             String passphrase = generatePassword(config);
             if (passphrase.length() >= 8) {
-                log("setSpeedType(), setPassphrase(SECURITY_TYPE_WPA3_SAE_TRANSITION)");
-                configBuilder.setPassphrase(passphrase, SECURITY_TYPE_WPA3_SAE_TRANSITION);
+                int fallbackSecurity = isWpa3SaeSupported()
+                        ? SECURITY_TYPE_WPA3_SAE_TRANSITION : SECURITY_TYPE_WPA2_PSK;
+                log("setSpeedType(), setPassphrase(" + fallbackSecurity + ")");
+                configBuilder.setPassphrase(passphrase, fallbackSecurity);
             }
         }
 
@@ -496,6 +508,9 @@ public class WifiHotspotRepository {
      * @return {@code true} if Wi-Fi Hotspot 6 GHz Band is available
      */
     public boolean is6gAvailable() {
+        if (!isWpa3SaeSupported()) {
+            return false;
+        }
         if (isForce6GhzHotspotEnabled()) {
             return is6GHzBandSupported();
         }
@@ -536,6 +551,13 @@ public class WifiHotspotRepository {
         if (m6gAvailable != null) {
             m6gAvailable.setValue(is6gAvailable());
         }
+    }
+
+    /**
+     * Return whether WPA3 SAE is supported for Wi-Fi hotspot.
+     */
+    public boolean isWpa3SaeSupported() {
+        return mIsWpa3SaeSupported;
     }
 
     @VisibleForTesting
@@ -745,9 +767,17 @@ public class WifiHotspotRepository {
         @Override
         public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
             log("onCapabilityChanged(), softApCapability:" + softApCapability);
+            final boolean wasWpa3SaeSupported = mIsWpa3SaeSupported;
+            mIsWpa3SaeSupported = softApCapability.areFeaturesSupported(
+                    SoftApCapability.SOFTAP_FEATURE_WPA3_SAE);
             mBand5g.hasCapability = softApCapability.getSupportedChannelList(BAND_5GHZ).length > 0;
             mBand6g.hasCapability = softApCapability.getSupportedChannelList(BAND_6GHZ).length > 0;
             updateCapabilityChanged();
+            if (wasWpa3SaeSupported != mIsWpa3SaeSupported) {
+                update6gAvailable();
+                updateSpeedType();
+            }
+            updateSecurityType();
         }
     }
 
@@ -807,5 +837,32 @@ public class WifiHotspotRepository {
 
     private void log(String msg) {
         FeatureFactory.getFeatureFactory().getWifiFeatureProvider().verboseLog(TAG, msg);
+    }
+
+    private SoftApConfiguration sanitizeSoftApConfiguration(@NonNull SoftApConfiguration config) {
+        if (!isWpa3SecurityType(config.getSecurityType()) || isWpa3SaeSupported()) {
+            return config;
+        }
+
+        Log.w(TAG, "Downgrade unsupported WPA3 hotspot configuration to WPA2");
+        SoftApConfiguration.Builder builder = new SoftApConfiguration.Builder(config);
+        builder.setPassphrase(generatePassword(config), SECURITY_TYPE_WPA2_PSK);
+        if (has6Ghz(config)) {
+            builder.setBand(is5gAvailable() ? BAND_2GHZ_5GHZ : BAND_2GHZ);
+        }
+        return builder.build();
+    }
+
+    private int getSupportedSecurityType(int securityType) {
+        if (isWpa3SecurityType(securityType) && !isWpa3SaeSupported()) {
+            Log.w(TAG, "WPA3 SAE is not supported, falling back to WPA2");
+            return SECURITY_TYPE_WPA2_PSK;
+        }
+        return securityType;
+    }
+
+    private boolean isWpa3SecurityType(int securityType) {
+        return securityType == SECURITY_TYPE_WPA3_SAE
+                || securityType == SECURITY_TYPE_WPA3_SAE_TRANSITION;
     }
 }

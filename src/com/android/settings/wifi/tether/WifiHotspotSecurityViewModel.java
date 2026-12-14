@@ -100,34 +100,40 @@ public class WifiHotspotSecurityViewModel extends AndroidViewModel {
         for (Map.Entry<Integer, ViewItem> entry : mViewItemMap.entrySet()) {
             entry.getValue().mIsChecked = entry.getKey().equals(securityType);
         }
+        updateSecurityEnabledState(mWifiHotspotRepository.getSpeedType().getValue());
         updateViewItemListData();
     }
 
     protected void onSpeedTypeChanged(Integer speedType) {
         log("onSpeedTypeChanged(), speedType:" + speedType);
+        updateSecurityEnabledState(speedType);
+        updateViewItemListData();
+    }
 
+    private void updateSecurityEnabledState(Integer speedType) {
         // Certain speed types require specific security types. Specify an allowlist if the speed
         // type requires it.
         Set<Integer> allowedSecurityTypes = new ArraySet<>();
-        if (speedType == SPEED_6GHZ) {
+        if (speedType != null && speedType == SPEED_6GHZ) {
             allowedSecurityTypes.add(SECURITY_TYPE_WPA3_SAE);
-        } else if (speedType == SPEED_2GHZ_6GHZ) {
+        } else if (speedType != null && speedType == SPEED_2GHZ_6GHZ) {
             allowedSecurityTypes.add(SECURITY_TYPE_WPA3_SAE);
             if (mWifiHotspotRepository.isWpa3TransitionAllowedFor2g6gDbs()) {
                 allowedSecurityTypes.add(SECURITY_TYPE_WPA3_SAE_TRANSITION);
             }
         }
 
-        // Mask out any security type that isn't supported by the current speed type.
+        // Mask out any security type that isn't supported by the current speed type or hardware.
         for (Map.Entry<Integer, ViewItem> entry : mViewItemMap.entrySet()) {
             Integer securityType = entry.getKey();
             ViewItem viewItem = entry.getValue();
 
-            viewItem.mIsEnabled = allowedSecurityTypes.isEmpty()
+            boolean isAllowedBySpeed = allowedSecurityTypes.isEmpty()
                     || allowedSecurityTypes.contains(securityType);
+            boolean isSupportedByHardware = !isWpa3SecurityType(securityType)
+                    || mWifiHotspotRepository.isWpa3SaeSupported();
+            viewItem.mIsEnabled = isAllowedBySpeed && isSupportedByHardware;
         }
-
-        updateViewItemListData();
     }
 
     /**
@@ -138,6 +144,11 @@ public class WifiHotspotSecurityViewModel extends AndroidViewModel {
         for (Map.Entry<Integer, ViewItem> entry : mViewItemMap.entrySet()) {
             ViewItem viewItem = entry.getValue();
             if (viewItem.mKey.equals(key)) {
+                if (isWpa3SecurityType(entry.getKey())
+                        && !mWifiHotspotRepository.isWpa3SaeSupported()) {
+                    log("Ignore unsupported WPA3 security selection");
+                    return;
+                }
                 mWifiHotspotRepository.setSecurityType(entry.getKey());
                 return;
             }
@@ -195,5 +206,10 @@ public class WifiHotspotSecurityViewModel extends AndroidViewModel {
 
     private void log(String msg) {
         FeatureFactory.getFeatureFactory().getWifiFeatureProvider().verboseLog(TAG, msg);
+    }
+
+    private boolean isWpa3SecurityType(int securityType) {
+        return securityType == SECURITY_TYPE_WPA3_SAE
+                || securityType == SECURITY_TYPE_WPA3_SAE_TRANSITION;
     }
 }
