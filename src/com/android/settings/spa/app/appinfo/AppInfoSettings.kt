@@ -235,6 +235,7 @@ private fun AppInfoSettings(packageInfoPresenter: PackageInfoPresenter) {
             WriteSystemPreferencesAppListProvider.InfoPageEntryItem(app)
             Enable16KbAppCompatPreference(app, packageInfoPresenter)
             UsageDataAppListProvider.InfoPageEntryItem(app)
+            AppClipboardPreference(app)
         }
 
         AppInstallerInfoCategory(app, isRegisteredAppStore)
