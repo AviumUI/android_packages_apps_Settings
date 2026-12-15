@@ -84,4 +84,13 @@
     <string name="avium_clipboard_policy_allow_foreground">While using</string>
     <string name="avium_clipboard_policy_allow_temporary">Temporary</string>
     <string name="avium_clipboard_policy_deny_always">Always deny</string>
+
+    <!-- Live notifications & status bar lyrics -->
+    <string name="live_notifications_summary_long">Track ongoing activities like deliveries, timers, and music in real time at the top of your screen</string>
+    <string name="live_lyrics_title">Status bar lyrics</string>
+    <string name="live_lyrics_summary_long">Show live scrolling lyrics in the status bar while music is playing</string>
+    <string name="live_lyrics_switch_title">Enable status bar lyrics</string>
+    <string name="live_lyrics_summary_on">On</string>
+    <string name="live_lyrics_summary_off">Off</string>
+    <string name="live_lyrics_adapted_apps_title">Adapted apps</string>
 </resources>
