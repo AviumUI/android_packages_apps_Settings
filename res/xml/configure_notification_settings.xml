@@ -149,6 +149,12 @@
         android:key="advanced_section_header"
         android:title="@string/advanced_section_header">
 
+        <Preference
+            android:key="live_notifications_settings"
+            android:order="19"
+            android:title="@string/live_notifications"
+            android:fragment="com.android.settings.notification.LiveNotificationsSettings" />
+
         <!--Adaptive Notifications-->
         <Preference
             android:fragment="com.android.settings.notification.PoliteNotificationsPreferenceFragment"

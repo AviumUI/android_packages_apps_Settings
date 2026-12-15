@@ -175,6 +175,8 @@ import com.android.settings.network.tether.TetherSettings;
 import com.android.settings.notification.BubbleNotificationSettings;
 import com.android.settings.notification.BundlePreferenceFragment;
 import com.android.settings.notification.ConfigureNotificationSettings;
+import com.android.settings.notification.LiveLyricsSettings;
+import com.android.settings.notification.LiveNotificationsSettings;
 import com.android.settings.notification.LockScreenNotificationsPreferencePageFragment;
 import com.android.settings.notification.NotificationAccessSettings;
 import com.android.settings.notification.NotificationAssistantPicker;
@@ -490,6 +492,8 @@ public class SettingsGateway {
         SecurityInformationFragment.class.getName(),
         SecurityTimelineFragment.class.getName(),
         StatusBarSettings.class.getName(),
+        LiveNotificationsSettings.class.getName(),
+        LiveLyricsSettings.class.getName(),
     };
 
     public static final String[] SETTINGS_FOR_RESTRICTED = {

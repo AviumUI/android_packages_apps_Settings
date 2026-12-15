@@ -84,4 +84,13 @@
     <string name="avium_clipboard_policy_allow_foreground">仅在使用时允许</string>
     <string name="avium_clipboard_policy_allow_temporary">仅限这段时间</string>
     <string name="avium_clipboard_policy_deny_always">始终拒绝</string>
+
+    <!-- Live notifications & status bar lyrics -->
+    <string name="live_notifications_summary_long">在屏幕顶部实时胶囊中展示外卖、计时与音乐等进行中的活动</string>
+    <string name="live_lyrics_title">状态栏歌词</string>
+    <string name="live_lyrics_summary_long">播放音乐时，在状态栏实时滚动显示当前歌词</string>
+    <string name="live_lyrics_switch_title">启用状态栏歌词</string>
+    <string name="live_lyrics_summary_on">已开启</string>
+    <string name="live_lyrics_summary_off">已关闭</string>
+    <string name="live_lyrics_adapted_apps_title">已适配的应用</string>
 </resources>

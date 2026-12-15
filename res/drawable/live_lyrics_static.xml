@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The AviumUI Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="413dp"
+    android:height="301dp"
+    android:viewportWidth="413"
+    android:viewportHeight="301">
+
+    <!-- Outer rounded card surface (identical to notification_intelligence_static) -->
+    <path
+        android:pathData="M384.01,0H28C12.54,0 0,12.54 0,28V272.01C0,287.47 12.54,300.01 28,300.01H384.01C399.47,300.01 412.01,287.47 412.01,272.01V28C412.01,12.54 399.47,0 384.01,0Z"
+        android:fillColor="@color/settingslib_materialColorSurface"/>
+
+    <!-- Wide Lyric Big Capsule (left edge spanning past center camera cutout, pure lyric bars) -->
+    <path
+        android:pathData="M88,60H206C213.73,60 220,66.27 220,74C220,81.73 213.73,88 206,88H88C80.27,88 74,81.73 74,74C74,66.27 80.27,60 88,60Z"
+        android:fillColor="@color/settingslib_materialColorPrimary"/>
+
+    <!-- Left-aligned scrolling lyric text bars inside Lyric Big Capsule -->
+    <path
+        android:pathData="M90.5,70.5H136.5C138.43,70.5 140,72.07 140,74C140,75.93 138.43,77.5 136.5,77.5H90.5C88.57,77.5 87,75.93 87,74C87,72.07 88.57,70.5 90.5,70.5Z"
+        android:fillColor="@color/settingslib_materialColorOnPrimary"/>
+    <path
+        android:pathData="M148.5,70.5H183.5C185.43,70.5 187,72.07 187,74C187,75.93 185.43,77.5 183.5,77.5H148.5C146.57,77.5 145,75.93 145,74C145,72.07 146.57,70.5 148.5,70.5Z"
+        android:fillColor="@color/settingslib_materialColorOnPrimary"/>
+
+    <!-- Clean solid circular droplet immediately right of Lyric Capsule -->
+    <path
+        android:pathData="M240,60C247.73,60 254,66.27 254,74C254,81.73 247.73,88 240,88C232.27,88 226,81.73 226,74C226,66.27 232.27,60 240,60Z"
+        android:fillColor="@color/settingslib_materialColorPrimary"/>
+
+    <!-- Subtle date / widget header -->
+    <path
+        android:pathData="M91.5,122H164.5C167.54,122 170,124.46 170,127.5C170,130.54 167.54,133 164.5,133H91.5C88.46,133 86,130.54 86,127.5C86,124.46 88.46,122 91.5,122Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+    <path
+        android:pathData="M89.5,140H136.5C138.43,140 140,141.57 140,143.5C140,145.43 138.43,147 136.5,147H89.5C87.57,147 86,145.43 86,143.5C86,141.57 87.57,140 89.5,140Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+
+    <!-- Row 1 of subtle home screen app icons (42x42, r=12) -->
+    <path
+        android:pathData="M98,172H116C122.63,172 128,177.37 128,184V202C128,208.63 122.63,214 116,214H98C91.37,214 86,208.63 86,202V184C86,177.37 91.37,172 98,172Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+    <path
+        android:pathData="M164,172H182C188.63,172 194,177.37 194,184V202C194,208.63 188.63,214 182,214H164C157.37,214 152,208.63 152,202V184C152,177.37 157.37,172 164,172Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+    <path
+        android:pathData="M230,172H248C254.63,172 260,177.37 260,184V202C260,208.63 254.63,214 248,214H230C223.37,214 218,208.63 218,202V184C218,177.37 223.37,172 230,172Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+    <path
+        android:pathData="M296,172H314C320.63,172 326,177.37 326,184V202C326,208.63 320.63,214 314,214H296C289.37,214 284,208.63 284,202V184C284,177.37 289.37,172 296,172Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+
+    <!-- Row 2 of subtle home screen app icons (42x42, r=12) -->
+    <path
+        android:pathData="M98,236H116C122.63,236 128,241.37 128,248V266C128,272.63 122.63,278 116,278H98C91.37,278 86,272.63 86,266V248C86,241.37 91.37,236 98,236Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+    <path
+        android:pathData="M164,236H182C188.63,236 194,241.37 194,248V266C194,272.63 188.63,278 182,278H164C157.37,278 152,272.63 152,266V248C152,241.37 157.37,236 164,236Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+    <path
+        android:pathData="M230,236H248C254.63,236 260,241.37 260,248V266C260,272.63 254.63,278 248,278H230C223.37,278 218,272.63 218,266V248C218,241.37 223.37,236 230,236Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+    <path
+        android:pathData="M296,236H314C320.63,236 326,241.37 326,248V266C326,272.63 320.63,278 314,278H296C289.37,278 284,272.63 284,266V248C284,241.37 289.37,236 296,236Z"
+        android:fillColor="@color/settingslib_materialColorSecondaryContainer"/>
+
+    <!-- Phone bezel frame (centered at x=206) -->
+    <path
+        android:pathData="M347.2,300H354V68C354,51.43 340.57,38 324,38H88C71.43,38 58,51.43 58,68V300H64.8V68C64.8,55.19 75.19,44.8 88,44.8H324C336.81,44.8 347.2,55.19 347.2,68V300Z"
+        android:fillColor="@color/settingslib_materialColorOutline"/>
+</vector>
