@@ -215,6 +215,17 @@
             android:summary="@string/summary_placeholder"/>
 
         <Preference
+            android:key="los_livedisplay"
+            android:title="@string/los_livedisplay_title"
+            android:summary="@string/los_livedisplay_summary"
+            settings:controller="org.avium.settings.loshalshim.LosHalShimEntryController">
+            <intent
+                android:action="android.intent.action.MAIN"
+                android:targetPackage="org.avium.loshalshim.settings"
+                android:targetClass="org.avium.loshalshim.settings.LiveDisplayActivity" />
+        </Preference>
+
+        <Preference
             android:key="vr_display_pref"
             android:title="@string/display_vr_pref_title"
             android:fragment="com.android.settings.display.VrDisplayPreferencePicker"/>
