@@ -187,12 +187,13 @@
             android:fragment="com.android.settings.gestures.PreventRingingGestureSettings"
             settings:controller="com.android.settings.gestures.PreventRingingParentPreferenceController"/>
 
-        <com.android.settings.preferences.SystemSettingSwitchPreference
+        <SwitchPreferenceCompat
             android:key="show_app_volume"
             android:title="@string/app_volume_title"
             android:summary="@string/app_volume_summary"
-            android:defaultValue="false"
-            android:order="-109"/>
+            android:persistent="false"
+            android:order="-109"
+            settings:controller="com.android.settings.media.ShowAppVolumePreferenceController"/>
 
         <DropDownPreference
             android:key="app_volume_ui_style"
@@ -222,12 +223,13 @@
             android:order="-108"
             settings:controller="com.android.settings.media.AppVolumeKeyControlPreferenceController"/>
 
-        <com.android.settings.preferences.SystemSettingSwitchPreference
+        <SwitchPreferenceCompat
             android:key="multi_audio_focus_enabled"
             android:title="@string/multi_audio_focus_title"
             android:summary="@string/multi_audio_focus_summary"
-            android:defaultValue="false"
-            android:order="-108"/>
+            android:persistent="false"
+            android:order="-108"
+            settings:controller="com.android.settings.media.MultiAudioFocusPreferenceController"/>
     </PreferenceCategory>
 
     <!-- System sounds and vibrations category -->
