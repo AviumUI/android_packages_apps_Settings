@@ -1352,6 +1352,36 @@
                 android:value="true"/>
         </activity>
 
+        <activity android:name=".Settings$LiveNotificationsSettingsActivity"
+            android:label="@string/live_notifications"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.settings.LIVE_NOTIFICATIONS_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
+                android:value="com.android.settings.notification.LiveNotificationsSettings" />
+            <meta-data android:name="com.android.settings.HIGHLIGHT_MENU_KEY"
+                android:value="@string/menu_key_notifications"/>
+            <meta-data android:name="com.android.settings.PRIMARY_PROFILE_CONTROLLED"
+                android:value="true"/>
+        </activity>
+
+        <activity android:name=".Settings$LiveLyricsSettingsActivity"
+            android:label="@string/live_lyrics_title"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.settings.LIVE_LYRICS_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
+                android:value="com.android.settings.notification.LiveLyricsSettings" />
+            <meta-data android:name="com.android.settings.HIGHLIGHT_MENU_KEY"
+                android:value="@string/menu_key_notifications"/>
+            <meta-data android:name="com.android.settings.PRIMARY_PROFILE_CONTROLLED"
+                android:value="true"/>
+        </activity>
+
         <activity
             android:name=".Settings$ShadeSettingsActivity"
             android:label="@string/shade_panels_title"

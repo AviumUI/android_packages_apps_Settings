@@ -95,6 +95,12 @@ public class Settings extends SettingsActivity {
     public static class StatusBarSettingsActivity extends SettingsActivity {
         /* empty */
     }
+    public static class LiveNotificationsSettingsActivity extends SettingsActivity {
+        /* empty */
+    }
+    public static class LiveLyricsSettingsActivity extends SettingsActivity {
+        /* empty */
+    }
 
     public static class BluetoothSettingsActivity extends SettingsActivity {
         /* empty */
