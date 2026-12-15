@@ -93,4 +93,8 @@
     <string name="los_accessories_title">Hardware accessories</string>
     <string name="los_accessories_summary">Manage connected vendor accessories</string>
     <string name="los_accessories_empty">No connected accessories</string>
+    <!-- Status bar category in Settings -> System -->
+    <string name="avium_status_bar_category_title">Status bar</string>
+    <string name="avium_status_bar_icons_title">Status bar icons</string>
+    <string name="avium_status_bar_icons_summary">Choose which icons appear in the status bar</string>
 </resources>
