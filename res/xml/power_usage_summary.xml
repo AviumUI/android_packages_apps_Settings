@@ -78,6 +78,25 @@
     </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <Preference
+        android:key="los_charging_control"
+        android:title="@string/los_charging_control_title"
+        android:summary="@string/los_charging_control_summary"
+        android:fragment="org.avium.settings.loshalshim.LosChargingControlFragment"
+        settings:controller="org.avium.settings.loshalshim.LosChargingControlPreferenceController" />
+
+    <ListPreference
+        android:key="los_fast_charge"
+        android:title="@string/los_fast_charge_title"
+        settings:controller="org.avium.settings.loshalshim.LosFastChargePreferenceController" />
+
+    <Preference
+        android:key="los_powershare"
+        android:title="@string/los_powershare_title"
+        android:summary="@string/los_powershare_summary"
+        android:fragment="org.avium.settings.loshalshim.LosPowerShareFragment"
+        settings:controller="org.avium.settings.loshalshim.LosPowerSharePreferenceController" />
+
+    <Preference
         android:key="battery_info"
         android:title="@string/battery_info"
         android:fragment="com.android.settings.deviceinfo.batteryinfo.BatteryInfoFragment"

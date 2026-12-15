@@ -215,6 +215,31 @@
             android:summary="@string/summary_placeholder"/>
 
         <Preference
+            android:key="los_livedisplay"
+            android:title="@string/los_livedisplay_title"
+            android:summary="@string/los_livedisplay_summary"
+            android:fragment="org.avium.settings.loshalshim.LosLiveDisplayFragment"
+            settings:controller="org.avium.settings.loshalshim.LosLiveDisplayPreferenceController"/>
+
+        <SwitchPreferenceCompat
+            android:key="los_high_touch_polling_rate"
+            android:title="@string/los_touch_polling_title"
+            android:summary="@string/los_touch_polling_summary"
+            settings:controller="org.avium.settings.loshalshim.LosTouchFeaturePreferenceController"/>
+
+        <SwitchPreferenceCompat
+            android:key="los_high_touch_sensitivity"
+            android:title="@string/los_touch_sensitivity_title"
+            android:summary="@string/los_touch_sensitivity_summary"
+            settings:controller="org.avium.settings.loshalshim.LosTouchFeaturePreferenceController"/>
+
+        <SwitchPreferenceCompat
+            android:key="los_touch_hovering"
+            android:title="@string/los_touch_hovering_title"
+            android:summary="@string/los_touch_hovering_summary"
+            settings:controller="org.avium.settings.loshalshim.LosTouchFeaturePreferenceController"/>
+
+        <Preference
             android:key="vr_display_pref"
             android:title="@string/display_vr_pref_title"
             android:fragment="com.android.settings.display.VrDisplayPreferencePicker"/>

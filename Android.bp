@@ -81,6 +81,7 @@ android_library {
 
         // Android internal dependencies
         "BiometricsSharedLib",
+        "org.avium.loshalshim",
         "SystemUIUnfoldLib",
         "WifiTrackerLib",
         "android.companion.flags-aconfig-java",

@@ -490,6 +490,11 @@ public class SettingsGateway {
         SecurityInformationFragment.class.getName(),
         SecurityTimelineFragment.class.getName(),
         StatusBarSettings.class.getName(),
+        org.avium.settings.loshalshim.LosLiveDisplayFragment.class.getName(),
+        org.avium.settings.loshalshim.LosChargingControlFragment.class.getName(),
+        org.avium.settings.loshalshim.LosPowerShareFragment.class.getName(),
+        org.avium.settings.loshalshim.LosTouchscreenGesturesFragment.class.getName(),
+        org.avium.settings.loshalshim.LosAccessoriesFragment.class.getName(),
     };
 
     public static final String[] SETTINGS_FOR_RESTRICTED = {

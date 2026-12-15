@@ -100,4 +100,23 @@
         android:title="@string/gesture_prevent_ringing_screen_title"
         android:fragment="com.android.settings.gestures.PreventRingingGestureSettings"
         settings:controller="com.android.settings.gestures.PreventRingingParentPreferenceController" />
+
+    <Preference
+        android:key="los_touchscreen_gestures"
+        android:title="@string/los_touch_gestures_title"
+        android:summary="@string/los_touch_gestures_summary"
+        android:fragment="org.avium.settings.loshalshim.LosTouchscreenGesturesFragment"
+        settings:controller="org.avium.settings.loshalshim.LosTouchscreenGesturesPreferenceController" />
+
+    <SwitchPreferenceCompat
+        android:key="los_key_disabler"
+        android:title="@string/los_key_disabler_title"
+        android:summary="@string/los_key_disabler_summary"
+        settings:controller="org.avium.settings.loshalshim.LosTouchFeaturePreferenceController" />
+
+    <SwitchPreferenceCompat
+        android:key="los_key_swapper"
+        android:title="@string/los_key_swapper_title"
+        android:summary="@string/los_key_swapper_summary"
+        settings:controller="org.avium.settings.loshalshim.LosTouchFeaturePreferenceController" />
 </PreferenceScreen>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LiveDisplay -->
+    <string name="los_livedisplay_title">LiveDisplay</string>
+    <string name="los_livedisplay_summary">Optimize screen based on time of day and ambient conditions</string>
+    <string name="los_livedisplay_mode_title">Display mode</string>
+    <string name="los_livedisplay_mode_off">Off</string>
+    <string name="los_livedisplay_mode_auto">Automatic</string>
+    <string name="los_livedisplay_mode_day">Day</string>
+    <string name="los_livedisplay_mode_night">Night</string>
+    <string name="los_livedisplay_mode_outdoor">Outdoor</string>
+    <string name="los_livedisplay_day_temp_title">Day color temperature</string>
+    <string name="los_livedisplay_night_temp_title">Night color temperature</string>
+    <string name="los_livedisplay_auto_outdoor_title">Automatic outdoor mode</string>
+    <string name="los_livedisplay_auto_outdoor_summary">Increase brightness and saturation in bright sunlight</string>
+    <string name="los_livedisplay_reading_mode_title">Reading mode</string>
+    <string name="los_livedisplay_reading_mode_summary">Grayscale mode for long-term reading</string>
+    <string name="los_livedisplay_anti_flicker_title">Anti-flicker</string>
+    <string name="los_livedisplay_anti_flicker_summary">Reduce screen flickering in low-light conditions</string>
+    <string name="los_livedisplay_cabc_title">Adaptive backlight</string>
+    <string name="los_livedisplay_cabc_summary">Adjust backlight dynamically to save power</string>
+    <string name="los_livedisplay_color_enhance_title">Color enhancement</string>
+    <string name="los_livedisplay_color_enhance_summary">Dynamically optimize display color</string>
+    <string name="los_livedisplay_auto_contrast_title">Auto contrast</string>
+    <string name="los_livedisplay_auto_contrast_summary">Automatically optimize contrast</string>
+    <string name="los_livedisplay_color_profile_title">Color profile</string>
+    <string name="los_livedisplay_color_calib_category">Color calibration</string>
+    <string name="los_livedisplay_color_red">Red</string>
+    <string name="los_livedisplay_color_green">Green</string>
+    <string name="los_livedisplay_color_blue">Blue</string>
+    <string name="los_livedisplay_picture_adj_category">Picture adjustment</string>
+    <string name="los_livedisplay_adj_hue">Hue</string>
+    <string name="los_livedisplay_adj_saturation">Saturation</string>
+    <string name="los_livedisplay_adj_intensity">Intensity</string>
+    <string name="los_livedisplay_adj_contrast">Contrast</string>
+    <string name="los_livedisplay_reset_title">Reset adjustments</string>
+
+    <!-- Touch & Hardware Keys -->
+    <string name="los_touch_polling_title">High touch polling rate</string>
+    <string name="los_touch_polling_summary">Increase touchscreen polling rate for faster response</string>
+    <string name="los_touch_sensitivity_title">High touch sensitivity</string>
+    <string name="los_touch_sensitivity_summary">Increase touchscreen sensitivity for use with gloves</string>
+    <string name="los_touch_hovering_title">Touchscreen hovering</string>
+    <string name="los_touch_hovering_summary">Allow hovering above the screen with a stylus</string>
+    <string name="los_key_disabler_title">Disable hardware navigation keys</string>
+    <string name="los_key_disabler_summary">Disable capacitive hardware navigation buttons</string>
+    <string name="los_key_swapper_title">Swap hardware navigation keys</string>
+    <string name="los_key_swapper_summary">Swap Back and Recents hardware buttons</string>
+
+    <!-- Touchscreen Gestures -->
+    <string name="los_touch_gestures_title">Touchscreen gestures</string>
+    <string name="los_touch_gestures_summary">Perform actions by drawing gestures on screen off</string>
+    <string name="los_touch_gestures_haptic_title">Haptic feedback</string>
+    <string name="los_touch_gestures_haptic_summary">Vibrate when a touchscreen gesture is recognized</string>
+    <string name="los_gesture_action_none">No action</string>
+    <string name="los_gesture_action_flashlight">Toggle flashlight</string>
+    <string name="los_gesture_action_camera">Open camera</string>
+    <string name="los_gesture_action_browser">Open browser</string>
+    <string name="los_gesture_action_dialer">Open dialer</string>
+    <string name="los_gesture_action_email">Open email</string>
+    <string name="los_gesture_action_messages">Open messages</string>
+    <string name="los_gesture_action_play_pause">Play/pause media</string>
+    <string name="los_gesture_action_prev_track">Previous track</string>
+    <string name="los_gesture_action_next_track">Next track</string>
+    <string name="los_gesture_action_vol_down">Volume down</string>
+    <string name="los_gesture_action_vol_up">Volume up</string>
+    <string name="los_gesture_action_ambient">Ambient display</string>
+    <string name="los_gesture_action_wake">Wake up device</string>
+
+    <!-- Health: Charging Control & Fast Charge -->
+    <string name="los_charging_control_title">Charging control</string>
+    <string name="los_charging_control_summary">Customize charging schedule and battery limit</string>
+    <string name="los_charging_control_enable_title">Enable charging control</string>
+    <string name="los_charging_control_mode_title">Charging mode</string>
+    <string name="los_charging_control_mode_auto">Automatic</string>
+    <string name="los_charging_control_mode_custom">Custom schedule</string>
+    <string name="los_charging_control_mode_limit">Limit charging</string>
+    <string name="los_charging_control_start_time_title">Start time</string>
+    <string name="los_charging_control_target_time_title">Target time to full</string>
+    <string name="los_charging_control_limit_title">Charging limit</string>
+    <string name="los_fast_charge_title">Charging speed</string>
+    <string name="los_fast_charge_normal">Normal</string>
+    <string name="los_fast_charge_fast">Fast charging</string>
+    <string name="los_fast_charge_super_fast">Super fast charging</string>
+
+    <!-- PowerShare -->
+    <string name="los_powershare_title">Wireless PowerShare</string>
+    <string name="los_powershare_summary">Share battery power wirelessly with other devices</string>
+    <string name="los_powershare_enable_title">Enable Wireless PowerShare</string>
+    <string name="los_powershare_min_battery_title">Minimum battery level</string>
+
+    <!-- Accessories -->
+    <string name="los_accessories_title">Hardware accessories</string>
+    <string name="los_accessories_summary">Manage connected vendor accessories</string>
+    <string name="los_accessories_empty">No connected accessories</string>
+</resources>

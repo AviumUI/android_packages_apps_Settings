@@ -97,6 +97,12 @@
 
     <com.android.settingslib.widget.UntitledPreferenceCategory>
       <Preference
+          android:fragment="org.avium.settings.loshalshim.LosAccessoriesFragment"
+          android:key="los_accessories"
+          android:title="@string/los_accessories_title"
+          android:summary="@string/los_accessories_summary"
+          settings:controller="org.avium.settings.loshalshim.LosAccessoriesPreferenceController" />
+      <Preference
           android:fragment="com.android.settings.connecteddevice.AdvancedConnectedDeviceDashboardFragment"
           android:key="connection_preferences"
           android:summary="@string/summary_placeholder"
