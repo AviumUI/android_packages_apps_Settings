@@ -392,6 +392,24 @@ public class FingerprintEnrollEnrolling extends BiometricsEnrollEnrolling {
         maybeHideSfpsText(config);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!mCanAssumeUdfps) {
+            return;
+        }
+        hideNavigationBar();
+    }
+
+    private void hideNavigationBar() {
+        View decorView = getWindow().getDecorView();
+        int uiOptions = decorView.getSystemUiVisibility();
+        uiOptions |= View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        decorView.setSystemUiVisibility(uiOptions);
+    }
+
     private void setHelpAnimation() {
         final RelativeLayout progressLottieLayout = findViewById(R.id.progress_lottie);
         mHelpAnimation = mSfpsEnrollmentFeature.getHelpAnimator(progressLottieLayout);
@@ -1285,6 +1303,9 @@ public class FingerprintEnrollEnrolling extends BiometricsEnrollEnrolling {
     @Override
     public void onWindowFocusChanged(boolean hasWindowFocus) {
         super.onWindowFocusChanged(hasWindowFocus);
+        if (hasWindowFocus && mCanAssumeUdfps) {
+            hideNavigationBar();
+        }
         adjustEnrollViewIfOverlappedWithFooterBar();
     }
 
