@@ -184,6 +184,9 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
     }
 
     private void refreshPreferences() {
+        if (!isAdded() || getContext() == null) {
+            return;
+        }
         PreferenceScreen screen = getPreferenceScreen();
         if (screen == null) {
             return;

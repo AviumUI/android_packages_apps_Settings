@@ -71,6 +71,7 @@ public class WifiTetherMaximizeCompatibilityPreferenceController extends
         if (mPreference == null) {
             return;
         }
+        mIsChecked = isMaximizeCompatibilityEnabled();
         mPreference.setEnabled(is5GhzBandSupported());
         ((TwoStatePreference) mPreference).setChecked(mIsChecked);
         mPreference.setSummary(mWifiManager.isBridgedApConcurrencySupported()

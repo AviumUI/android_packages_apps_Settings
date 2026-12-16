@@ -70,8 +70,8 @@ public class AppClipboardPreferenceController extends AppInfoPreferenceControlle
             return CONDITIONALLY_UNAVAILABLE;
         }
         final int userId = UserHandle.getUserId(appInfo.uid);
-        if (mContext.getPackageManager().resolveActivityAsUser(
-                buildLaunchIntent(appInfo.packageName, userId, mOp), 0, userId) == null) {
+        if (resolveLaunchUserId(buildLaunchIntent(appInfo.packageName, userId, mOp), userId)
+                == UserHandle.USER_NULL) {
             return CONDITIONALLY_UNAVAILABLE;
         }
         try {
@@ -115,14 +115,30 @@ public class AppClipboardPreferenceController extends AppInfoPreferenceControlle
         }
         try {
             final int userId = UserHandle.getUserId(appInfo.uid);
-            mContext.startActivityAsUser(
-                    buildLaunchIntent(appInfo.packageName, userId, mOp),
-                    UserHandle.getUserHandleForUid(appInfo.uid));
+            final Intent intent = buildLaunchIntent(appInfo.packageName, userId, mOp);
+            final int launchUserId = resolveLaunchUserId(intent, userId);
+            if (launchUserId == UserHandle.USER_NULL) {
+                return false;
+            }
+            mContext.startActivityAsUser(intent, UserHandle.of(launchUserId));
             return true;
         } catch (RuntimeException e) {
             Log.w(TAG, "Unable to open clipboard management for " + appInfo.packageName, e);
             return false;
         }
+    }
+
+    private int resolveLaunchUserId(Intent intent, int targetUserId) {
+        if (mContext.getPackageManager().resolveActivityAsUser(intent, 0, targetUserId) != null) {
+            return targetUserId;
+        }
+        final int myUserId = UserHandle.myUserId();
+        if (myUserId != targetUserId
+                && mContext.getPackageManager().resolveActivityAsUser(intent, 0, myUserId)
+                        != null) {
+            return myUserId;
+        }
+        return UserHandle.USER_NULL;
     }
 
     private ApplicationInfo getApplicationInfo() {

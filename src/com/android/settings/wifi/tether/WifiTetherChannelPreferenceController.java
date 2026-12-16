@@ -293,10 +293,21 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
         }
     }
 
-    private void set5gAutoChannel(SoftApConfiguration.Builder builder) {
+    public void set5gAutoChannel(SoftApConfiguration.Builder builder) {
+        if (builder == null) {
+            return;
+        }
         SparseIntArray channels = new SparseIntArray(1);
         channels.put(SoftApConfiguration.BAND_5GHZ, 0);
         builder.setChannels(channels);
+        mChannelValue = AUTO_VALUE;
+        mCurrentConfigHasMultipleFixedChannels = false;
+        if (mPreference != null) {
+            if (mPreference instanceof ListPreference) {
+                ((ListPreference) mPreference).setValue(mChannelValue);
+            }
+            updateSummary(mPreference);
+        }
     }
 
     private boolean containsValue(String value) {
@@ -376,7 +387,14 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
         return null;
     }
 
-    private boolean isCurrentChannel160MhzCapable() {
+    public boolean isAutoChannel() {
+        return AUTO_VALUE.equals(mChannelValue);
+    }
+
+    public boolean isCurrentChannel160MhzCapable() {
+        if (mCurrentConfigHasMultipleFixedChannels) {
+            return false;
+        }
         if (AUTO_VALUE.equals(mChannelValue)) {
             return true;
         }

@@ -116,13 +116,11 @@ class AppVolumePanelService : Service() {
         val window = checkNotNull(overlayDialog.window)
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-        @Suppress("DEPRECATION")
         window.addFlags(
             WindowManager.LayoutParams.FLAG_DIM_BEHIND or
                 WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS or
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
         )
         window.attributes = window.attributes.apply {
             width = WindowManager.LayoutParams.MATCH_PARENT

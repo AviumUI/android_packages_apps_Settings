@@ -20,6 +20,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.database.ContentObserver
+import android.os.UserHandle
+import android.provider.Settings
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,12 +34,16 @@ import com.android.settings.R
 import com.android.settingslib.spa.widget.preference.Preference
 import com.android.settingslib.spa.widget.preference.PreferenceModel
 import com.android.settingslib.spaprivileged.model.app.hasFlag
-import com.android.settingslib.spaprivileged.model.app.userHandle
 import com.android.settingslib.spaprivileged.model.app.userId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import org.avium.app.ClipboardAccessManager
+import org.avium.provider.SettingsExt
 
 private const val TAG = "AppClipboardPreference"
 private const val PERMISSION_PACKAGE = "org.avium.permission"
@@ -93,15 +100,53 @@ private class AppClipboardPresenter(
 
     val isAvailableFlow = flow { emit(isAvailable()) }.flowOn(Dispatchers.IO)
 
-    val summaryFlow = flow { emit(getSummary()) }.flowOn(Dispatchers.IO)
+    val summaryFlow = callbackFlow {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(Unit)
+            }
+        }
+        val resolver = context.contentResolver
+        try {
+            resolver.registerContentObserver(
+                Settings.Secure.getUriFor(SettingsExt.Secure.AVIUM_CLIPBOARD_RULES),
+                false,
+                observer,
+                app.userId,
+            )
+            resolver.registerContentObserver(
+                Settings.Secure.getUriFor(SettingsExt.Secure.AVIUM_CLIPBOARD_MANAGED_SYSTEM_APPS),
+                false,
+                observer,
+                app.userId,
+            )
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Unable to observe clipboard settings for user ${app.userId}", e)
+        }
+        trySend(Unit)
+        awaitClose {
+            resolver.unregisterContentObserver(observer)
+        }
+    }.conflate().map { getSummary() }.flowOn(Dispatchers.IO)
 
     fun isEnabled(): Boolean = app.hasFlag(ApplicationInfo.FLAG_INSTALLED) && app.enabled
+
+    private fun resolveLaunchUserId(intent: Intent): Int {
+        val pm = context.packageManager
+        if (pm.resolveActivityAsUser(intent, 0, app.userId) != null) {
+            return app.userId
+        }
+        val myUserId = UserHandle.myUserId()
+        if (myUserId != app.userId && pm.resolveActivityAsUser(intent, 0, myUserId) != null) {
+            return myUserId
+        }
+        return UserHandle.USER_NULL
+    }
 
     private fun isAvailable(): Boolean {
         if (app.isInstantApp) return false
         val mgr = manager ?: return false
-        val intent = buildLaunchIntent()
-        if (context.packageManager.resolveActivityAsUser(intent, 0, app.userId) == null) {
+        if (resolveLaunchUserId(buildLaunchIntent()) == UserHandle.USER_NULL) {
             return false
         }
         return try {
@@ -153,7 +198,10 @@ private class AppClipboardPresenter(
 
     fun startActivity() {
         try {
-            context.startActivityAsUser(buildLaunchIntent(), app.userHandle)
+            val intent = buildLaunchIntent()
+            val launchUserId = resolveLaunchUserId(intent)
+            if (launchUserId == UserHandle.USER_NULL) return
+            context.startActivityAsUser(intent, UserHandle.of(launchUserId))
         } catch (e: RuntimeException) {
             Log.w(TAG, "Unable to open clipboard management for ${app.packageName}", e)
         }
