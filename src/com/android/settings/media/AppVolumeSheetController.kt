@@ -126,11 +126,18 @@ class AppVolumeSheetController(
     }
 
     fun stop() {
+        draggingPackage = null
         if (!isStarted) return
         isStarted = false
         mainHandler.removeCallbacks(refreshRunnable)
         audioManager.unregisterAudioPlaybackCallback(playbackCallback)
         context.contentResolver.unregisterContentObserver(multiAudioObserver)
+    }
+
+    fun resetSession() {
+        draggingPackage = null
+        currentItems = emptyList()
+        stateMerger.resetSession()
     }
 
     fun refresh() {

@@ -418,7 +418,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
 
     @Override
     public void onTetherConfigUpdated(AbstractPreferenceController context) {
-        final SoftApConfiguration config = buildNewConfig();
+        final SoftApConfiguration config = buildNewConfig(context);
         mPasswordPreferenceController.setSecurityType(config.getSecurityType());
 
         mWifiTetherViewModel.setSoftApConfiguration(config);
@@ -444,6 +444,12 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
 
     @VisibleForTesting
     SoftApConfiguration buildNewConfig() {
+        return buildNewConfig(null);
+    }
+
+    @VisibleForTesting
+    SoftApConfiguration buildNewConfig(
+            @Nullable AbstractPreferenceController triggeringController) {
         SoftApConfiguration currentConfig = mWifiTetherViewModel.getSoftApConfiguration();
         SoftApConfiguration.Builder configBuilder = new SoftApConfiguration.Builder(currentConfig);
         if (!isCatalystEnabled()) {
@@ -462,11 +468,19 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         configBuilder.setPassphrase(passphrase, securityType);
         boolean is160MhzEnabled = m160MhzPreferenceController != null
                 && m160MhzPreferenceController.is5g160MhzEnabled();
+        boolean resetChannelFor160Mhz = triggeringController != null
+                && triggeringController == m160MhzPreferenceController
+                && is160MhzEnabled
+                && mChannelPreferenceController != null
+                && (!mChannelPreferenceController.isCurrentChannel160MhzCapable()
+                        || mChannelPreferenceController.isAutoChannel());
         if (mChannelPreferenceController != null) {
             mChannelPreferenceController.setRequire5g160Mhz(is160MhzEnabled);
             mChannelPreferenceController.resetChannelIfAutomatic(configBuilder, currentConfig);
-            mChannelPreferenceController.preserveCurrentChannelIfUnchanged(
-                    configBuilder, currentConfig);
+            if (!resetChannelFor160Mhz) {
+                mChannelPreferenceController.preserveCurrentChannelIfUnchanged(
+                        configBuilder, currentConfig);
+            }
         }
         if (!mWifiTetherViewModel.isSpeedFeatureAvailable()) {
             mMaxCompatibilityPrefController.setupMaximizeCompatibility(configBuilder);
@@ -481,8 +495,12 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
             m160MhzPreferenceController.setup5g160MhzMode(configBuilder);
         }
         if (mChannelPreferenceController != null) {
-            mChannelPreferenceController.setupFixedChannel(configBuilder);
-            mChannelPreferenceController.preservePinnedChannels(configBuilder, currentConfig);
+            if (resetChannelFor160Mhz) {
+                mChannelPreferenceController.set5gAutoChannel(configBuilder);
+            } else {
+                mChannelPreferenceController.setupFixedChannel(configBuilder);
+                mChannelPreferenceController.preservePinnedChannels(configBuilder, currentConfig);
+            }
         }
         return configBuilder.build();
     }

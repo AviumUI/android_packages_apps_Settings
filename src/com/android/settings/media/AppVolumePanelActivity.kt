@@ -33,6 +33,7 @@ import com.android.settingslib.core.lifecycle.HideNonSystemOverlayMixin
 class AppVolumePanelActivity : AppCompatActivity() {
 
     private lateinit var sheetController: AppVolumeSheetController
+    private var wasStopped = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,16 +67,25 @@ class AppVolumePanelActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (wasStopped) {
+            wasStopped = false
+            sheetController.resetSession()
+        }
         sheetController.refresh()
     }
 
     override fun onStart() {
         super.onStart()
+        if (wasStopped) {
+            wasStopped = false
+            sheetController.resetSession()
+        }
         sheetController.start()
     }
 
     override fun onStop() {
         super.onStop()
+        wasStopped = true
         sheetController.stop()
     }
 
