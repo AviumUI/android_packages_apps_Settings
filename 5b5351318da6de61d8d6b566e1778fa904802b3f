@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "da3d8fd7_5a102d1c",
+        "filename": "src/com/android/settings/network/PrivateDnsModeDialogPreference.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 149,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "`ConnectivitySettingsManager.getPrivateDnsHostname(context)` 可能返回 `null`，直接调用 `privateDnsHostname.equals(...)` 会在 `private_dns_specifier` 为空时触发 NPE 导致设置崩溃；建议改为 `TextUtils.equals(privateDnsHostname, cloudflareHostname)` 或 `cloudflareHostname.equals(privateDnsHostname)`。",
+      "revId": "5b5351318da6de61d8d6b566e1778fa904802b3f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d5687d1d_2f965650",
+        "filename": "src/com/android/settings/network/PrivateDnsPreferenceController.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 149,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "`privateDnsHostname` 为 `@Nullable`，建议改为 `TextUtils.equals(privateDnsHostname, cloudflareHostname)` 以防空指针异常。",
+      "revId": "5b5351318da6de61d8d6b566e1778fa904802b3f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
