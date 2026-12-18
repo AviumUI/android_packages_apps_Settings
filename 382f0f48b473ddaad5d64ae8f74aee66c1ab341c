@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b0dc1d75_851e42de",
+        "filename": "src/com/android/settings/deviceinfo/PhoneNumberPreferenceController.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 73,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "未对 `prefKey` 判空，`DashboardFragment` 分发无 key 的 `Preference` 点击时会触发 NPE；且 `Integer.parseInt(prefKey.replaceAll(\"[^0-9]\", \"\"))` 缺乏边界与格式校验。建议直接通过 `int simSlot \u003d mPreferenceList.indexOf(preference); if (simSlot \u003e\u003d 0) { setPhoneNumber(simSlot); return true; }` 实现。",
+      "revId": "382f0f48b473ddaad5d64ae8f74aee66c1ab341c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
