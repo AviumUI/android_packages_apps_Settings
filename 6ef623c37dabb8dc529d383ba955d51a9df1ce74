@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d76420ff_19b1ca85",
+        "filename": "src/org/avium/settings/display/AviumAodBooleanStore.kt",
+        "patchSetId": 1
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "setValue() 写入后未调用 notifyChange()，且 onFirstObserverAdded/onLastObserverRemoved/onKeyChanged 均为空实现，导致 Catalyst 监听者无法感知变更与外部 Settings.Secure 更新，建议直接委托 SettingsSecureStore 或补齐通知逻辑。",
+      "revId": "6ef623c37dabb8dc529d383ba955d51a9df1ce74",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e0a7b8fd_47f039a2",
+        "filename": "src/org/avium/settings/display/AviumAodScheduleTimePreference.kt",
+        "patchSetId": 1
+      },
+      "lineNbr": 59,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "ContentObserver(null) 会在 Binder 线程触发 onChange()，建议传入 Handler(Looper.getMainLooper()) 以确保在主线程刷新 Preference。",
+      "revId": "6ef623c37dabb8dc529d383ba955d51a9df1ce74",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "83a80fe3_b666e19a",
+        "filename": "src/org/avium/settings/display/AviumAodSwitchPreference.kt",
+        "patchSetId": 1
+      },
+      "lineNbr": 41,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "底层 AviumAodBooleanStore 读写的是 Settings.Secure，此处却返回 SettingsSystemStore 的读写权限（WRITE_SETTINGS 而非 WRITE_SECURE_SETTINGS），配合 ReadWritePermit.ALLOW 会放宽对 Settings.Secure 的写权限校验，应改用 SettingsSecureStore。",
+      "revId": "6ef623c37dabb8dc529d383ba955d51a9df1ce74",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
