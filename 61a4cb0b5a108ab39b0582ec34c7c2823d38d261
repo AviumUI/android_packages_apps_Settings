@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ade9a77e_bc206b28",
+        "filename": "src/org/avium/settings/aboutphone/AviumMaintainerCardController.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 84,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "BufferedReader(new FileReader(PROC_VERSION_PATH)) 在正常分支直接 return 跳过了 reader.close()，异常路径也不会关闭，必然导致 FD 泄漏。请改用 try-with-resources，或直接使用 android.system.Os.uname().release。",
+      "revId": "61a4cb0b5a108ab39b0582ec34c7c2823d38d261",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b71deedc_050723cf",
+        "filename": "src/org/avium/settings/aboutphone/AviumMaintainerCardController.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 88,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "未检查 split(\"\\\\s+\") 结果长度即访问 [2]，若 /proc/version 格式异常会抛出未被捕获的 ArrayIndexOutOfBoundsException 导致 Settings 崩溃。",
+      "revId": "61a4cb0b5a108ab39b0582ec34c7c2823d38d261",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
