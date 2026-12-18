@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1a579b17_ef08b5cd",
+        "filename": "AndroidManifest.xml",
+        "patchSetId": 2
+      },
+      "lineNbr": 985,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:27Z",
+      "side": 1,
+      "message": "WifiTetherDataLimitReceiver 声明为 `exported\u003d\"true\"` 且未受权限保护，其 onReceive() 处理未受保护的自定义 Action（STOP_SHARING / CONTINUE_SHARING），任意无权限第三方应用均可发显式广播关闭用户热点或伪造确认。请将通知按钮动作拆分到 `exported\u003d\"false\"` 的独立 Receiver 或加签名权限限制。",
+      "revId": "3f01a2bfceb00a46bf9e2e950fa3f37bc283a275",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cf8def09_6a233e0c",
+        "filename": "src/com/android/settings/wifi/repository/WifiHotspotRepository.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 101,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:27Z",
+      "side": 1,
+      "message": "`mIsWpa3SaeSupported` 为默认 false 的 boolean 且仅在自身 SoftApCallback 回调中更新；当 WifiTetherChannelSettings 等页面直接调用 `setSoftApConfiguration()`（未触发该仓库回调）时，`sanitizeSoftApConfiguration()`（第 842 行）会将 WPA3/6 GHz 配置静默降级为 WPA2。应使用三态 Boolean 区分“未加载”与“不支持”。",
+      "revId": "3f01a2bfceb00a46bf9e2e950fa3f37bc283a275",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "21aa1a1b_313059b9",
+        "filename": "src/com/android/settings/wifi/tether/WifiTetherSettingsStore.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 115,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:27Z",
+      "side": 1,
+      "message": "`resetSharedDataLimitBaseline()` 在 Receiver.onReceive()、Service.onStartCommand() 及 UI 线程中同步调用 `getTetheringTotalBytes()`（最多 8 次 0L..now 全历史 NetworkStats IPC），存在严重 ANR 风险；且写入的 `WIFI_TETHER_SHARED_DATA_LIMIT_BASELINE_BYTES` 实际未被 `getTetheringSessionBytes()` 使用，建议移除同步查询或迁至后台线程。",
+      "revId": "3f01a2bfceb00a46bf9e2e950fa3f37bc283a275",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
