@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8ef31645_2e756930",
+        "filename": "src/com/android/settings/datausage/AppDataUsageCycleController.kt",
+        "patchSetId": 1
+      },
+      "lineNbr": 94,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "“今天”和“昨天”两个分支未像下方自定义日期分支一样同步赋值 `customDateItem \u003d it`，而 `buildCycleItems()` 仅添加账单周期与 `customDateItem/customRangeItem`，导致从 DataUsageList 选中今天/昨天跳转进 AppDataUsage 后找不到匹配范围并静默回退。建议两分支均补充 `.also { customDateItem \u003d it }`。",
+      "revId": "bcf5fdeafd008f38ebd10c85135565a7f7149b79",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "895e2ffd_e46e9864",
+        "filename": "src/com/android/settings/datausage/DataUsagePieChartView.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 102,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "绘制坐标应使用 `getPaddingLeft()/getPaddingRight()` 而非 `getPaddingStart()/getPaddingEnd()` 以兼容 RTL 布局，并在第 108 行后增加 `if (diameter \u003c\u003d 0f) return;` 防止小尺寸视图传入负半径。",
+      "revId": "bcf5fdeafd008f38ebd10c85135565a7f7149b79",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
