@@ -17,7 +17,6 @@
 package com.android.settings.media;
 
 import static android.app.slice.Slice.EXTRA_RANGE_VALUE;
-import static android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
 
 import static com.android.settings.slices.CustomSliceRegistry.APP_VOLUME_SLICE_URI;
 
@@ -26,10 +25,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.res.Resources;
 import android.graphics.Bitmap;
-import android.media.AudioManager;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.media.AppVolume;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Log;
@@ -45,17 +46,16 @@ import com.android.settings.Utils;
 import com.android.settings.slices.CustomSliceable;
 import com.android.settings.slices.SliceBroadcastReceiver;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class AppVolumeSlice implements CustomSliceable {
 
     private static final String TAG = "AppVolumeSlice";
     private static final String PACKAGE_NAME = "package_name";
-    private static final String ACTION_LAUNCH_DIALOG = "action_launch_dialog";
+    private static final int ICON_FALLBACK_SIZE_PX = 96;
 
     private final Context mContext;
-
     private final AudioManager mAudioManager;
 
     public AppVolumeSlice(Context context) {
@@ -67,9 +67,13 @@ public class AppVolumeSlice implements CustomSliceable {
     public void onNotifyChange(Intent intent) {
         final int newPosition = intent.getIntExtra(EXTRA_RANGE_VALUE, -1);
         final String packageName = intent.getStringExtra(PACKAGE_NAME);
-        if (!TextUtils.isEmpty(packageName)) {
-            mAudioManager.setAppVolume(packageName, newPosition / 100.0f);
-            return;
+        if (!TextUtils.isEmpty(packageName) && newPosition >= 0) {
+            final int clamped = Math.max(0, Math.min(100, newPosition));
+            if (clamped > 0) {
+                mAudioManager.setAppMute(packageName, false);
+            }
+            mAudioManager.setAppVolume(packageName, clamped / 100.0f);
+            mContext.getContentResolver().notifyChange(getUri(), null);
         }
     }
 
@@ -78,11 +82,15 @@ public class AppVolumeSlice implements CustomSliceable {
         final ListBuilder listBuilder = new ListBuilder(mContext, getUri(), ListBuilder.INFINITY)
                 .setAccentColor(COLOR_NOT_TINTED);
 
-        // Only displaying active tracks
-        final List<AppVolume> appVols = new ArrayList<>();
+        // Deduplicate by package name, preferring active tracks.
+        final Map<String, AppVolume> appVols = new LinkedHashMap<>();
         for (AppVolume vol : mAudioManager.listAppVolumes()) {
-            if (vol.isActive()) {
-                appVols.add(vol);
+            if (!vol.isActive()) {
+                continue;
+            }
+            final String pkg = vol.getPackageName();
+            if (!TextUtils.isEmpty(pkg) && !appVols.containsKey(pkg)) {
+                appVols.put(pkg, vol);
             }
         }
         if (appVols.isEmpty()) {
@@ -90,38 +98,58 @@ public class AppVolumeSlice implements CustomSliceable {
             return listBuilder.build();
         }
 
-        for (AppVolume vol : appVols) {
-            final CharSequence appName = Utils.getApplicationLabel(
-                    mContext, vol.getPackageName());
-            IconCompat icon = getApplicationIcon(vol.getPackageName());
+        for (AppVolume vol : appVols.values()) {
+            final String packageName = vol.getPackageName();
+            final CharSequence label = Utils.getApplicationLabel(mContext, packageName);
+            final CharSequence appName = TextUtils.isEmpty(label) ? packageName : label;
+            final IconCompat icon = getApplicationIcon(packageName);
             final SliceAction primarySliceAction = SliceAction.create(
                     getBroadcastIntent(mContext), icon, ListBuilder.ICON_IMAGE, appName);
+            final int value = vol.isMuted()
+                    ? 0
+                    : Math.round(Math.max(0f, Math.min(1f, vol.getVolume())) * 100f);
             listBuilder.addInputRange(new InputRangeBuilder()
                     .setTitleItem(icon, ListBuilder.ICON_IMAGE)
                     .setTitle(appName)
-                    .setInputAction(getSliderInputAction(vol.getPackageName()))
+                    .setInputAction(getSliderInputAction(packageName))
                     .setMax(100)
-                    .setValue((int)(vol.getVolume() * 100))
+                    .setValue(value)
                     .setPrimaryAction(primarySliceAction));
-               }
+        }
         return listBuilder.build();
     }
 
     private IconCompat getApplicationIcon(String packageName) {
-        PackageManager pm = mContext.getPackageManager();
+        final PackageManager pm = mContext.getPackageManager();
+        Drawable drawable;
         try {
-            ApplicationInfo ai = pm.getApplicationInfo(packageName, PackageManager.MATCH_ANY_USER);
-            Resources resources = pm.getResourcesForApplication(ai);
-            IconCompat icon = IconCompat.createWithResource(resources, packageName, ai.icon);
-            return icon;
+            final ApplicationInfo ai =
+                    pm.getApplicationInfo(packageName, PackageManager.MATCH_ANY_USER);
+            drawable = pm.getApplicationIcon(ai);
         } catch (PackageManager.NameNotFoundException e) {
             Log.e(TAG, "Failed to get icon of " + packageName, e);
+            drawable = pm.getDefaultActivityIcon();
         }
-
-        final Bitmap bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
-        return IconCompat.createWithBitmap(bitmap);
+        return IconCompat.createWithBitmap(drawableToBitmap(drawable));
     }
 
+    private static Bitmap drawableToBitmap(Drawable drawable) {
+        if (drawable instanceof BitmapDrawable bitmapDrawable) {
+            final Bitmap bitmap = bitmapDrawable.getBitmap();
+            if (bitmap != null) {
+                return bitmap;
+            }
+        }
+        final int width = drawable.getIntrinsicWidth() > 0
+                ? drawable.getIntrinsicWidth() : ICON_FALLBACK_SIZE_PX;
+        final int height = drawable.getIntrinsicHeight() > 0
+                ? drawable.getIntrinsicHeight() : ICON_FALLBACK_SIZE_PX;
+        final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        final Canvas canvas = new Canvas(bitmap);
+        drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+        drawable.draw(canvas);
+        return bitmap;
+    }
 
     private PendingIntent getSliderInputAction(String packageName) {
         final int requestCode = packageName.hashCode();
