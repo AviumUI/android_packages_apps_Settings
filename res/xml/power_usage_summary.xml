@@ -78,6 +78,28 @@
     </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <Preference
+        android:key="los_charging_control"
+        android:title="@string/los_charging_control_title"
+        android:summary="@string/los_charging_control_summary"
+        settings:controller="org.avium.settings.loshalshim.LosHalShimEntryController">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="org.avium.loshalshim.settings"
+            android:targetClass="org.avium.loshalshim.settings.ChargingControlActivity" />
+    </Preference>
+
+    <Preference
+        android:key="los_powershare"
+        android:title="@string/los_powershare_title"
+        android:summary="@string/los_powershare_summary"
+        settings:controller="org.avium.settings.loshalshim.LosHalShimEntryController">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="org.avium.loshalshim.settings"
+            android:targetClass="org.avium.loshalshim.settings.PowerShareActivity" />
+    </Preference>
+
+    <Preference
         android:key="battery_info"
         android:title="@string/battery_info"
         android:fragment="com.android.settings.deviceinfo.batteryinfo.BatteryInfoFragment"

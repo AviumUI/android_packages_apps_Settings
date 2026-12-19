@@ -100,4 +100,15 @@
         android:title="@string/gesture_prevent_ringing_screen_title"
         android:fragment="com.android.settings.gestures.PreventRingingGestureSettings"
         settings:controller="com.android.settings.gestures.PreventRingingParentPreferenceController" />
+
+    <Preference
+        android:key="los_touchscreen_gestures"
+        android:title="@string/los_touch_gestures_title"
+        android:summary="@string/los_touch_gestures_summary"
+        settings:controller="org.avium.settings.loshalshim.LosHalShimEntryController">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="org.avium.loshalshim.settings"
+            android:targetClass="org.avium.loshalshim.settings.TouchGesturesActivity" />
+    </Preference>
 </PreferenceScreen>

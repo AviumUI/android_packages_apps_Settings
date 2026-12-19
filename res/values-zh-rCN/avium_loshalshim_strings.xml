@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="los_livedisplay_title">LiveDisplay 与显示</string>
+    <string name="los_livedisplay_summary">色温、显示模式与触控增强</string>
+    <string name="los_charging_control_title">充电控制与快充</string>
+    <string name="los_charging_control_summary">充电计划、电量上限与充电速度</string>
+    <string name="los_powershare_title">无线反向充电</string>
+    <string name="los_powershare_summary">为其他设备无线反向供电</string>
+    <string name="los_touch_gestures_title">黑屏手势与按键</string>
+    <string name="los_touch_gestures_summary">息屏手势与实体导航键设置</string>
+    <string name="los_accessories_title">硬件配件</string>
+    <string name="los_accessories_summary">管理已连接的厂商配件</string>
+
+    <string name="avium_status_bar_category_title">状态栏</string>
+    <string name="avium_status_bar_icons_title">状态栏图标管理</string>
+    <string name="avium_status_bar_icons_summary">自定义状态栏中显示的系统图标</string>
+</resources>
