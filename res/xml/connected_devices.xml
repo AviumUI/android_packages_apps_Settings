@@ -97,6 +97,16 @@
 
     <com.android.settingslib.widget.UntitledPreferenceCategory>
       <Preference
+          android:key="los_accessories"
+          android:title="@string/los_accessories_title"
+          android:summary="@string/los_accessories_summary"
+          settings:controller="org.avium.settings.loshalshim.LosHalShimEntryController">
+          <intent
+              android:action="android.intent.action.MAIN"
+              android:targetPackage="org.avium.loshalshim.settings"
+              android:targetClass="org.avium.loshalshim.settings.AccessoriesActivity" />
+      </Preference>
+      <Preference
           android:fragment="com.android.settings.connecteddevice.AdvancedConnectedDeviceDashboardFragment"
           android:key="connection_preferences"
           android:summary="@string/summary_placeholder"

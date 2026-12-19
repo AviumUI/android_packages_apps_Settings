@@ -158,6 +158,24 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:key="avium_status_bar_category"
+        android:title="@string/avium_status_bar_category_title"
+        android:order="-355">
+
+        <Preference
+            android:key="avium_status_bar_icons"
+            android:title="@string/avium_status_bar_icons_title"
+            android:summary="@string/avium_status_bar_icons_summary"
+            android:icon="@drawable/ic_steppers">
+            <intent
+                android:action="android.intent.action.MAIN"
+                android:targetPackage="org.exthm.featuresettings"
+                android:targetClass="org.exthm.featuresettings.ui.statusbar.StatusBarIconsActivity" />
+        </Preference>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:key="advanced_category"
         android:title="@string/advanced_apps"
         android:order="-350"
