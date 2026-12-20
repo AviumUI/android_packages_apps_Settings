@@ -14,7 +14,6 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- Avium custom dimens -->
-    <dimen name="avium_card_corner_radius">10dp</dimen>
+<resources>
+    <dimen name="avium_card_corner_radius">20dp</dimen>
 </resources>

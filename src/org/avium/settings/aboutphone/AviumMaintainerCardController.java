@@ -18,6 +18,7 @@ package org.avium.settings.aboutphone;
 
 import android.content.Context;
 import android.os.SystemProperties;
+import android.text.TextUtils;
 import android.widget.TextView;
 
 import androidx.preference.Preference;
@@ -66,39 +67,42 @@ public class AviumMaintainerCardController extends AbstractPreferenceController 
             return;
         }
 
+        String maintainer = SystemProperties.get("ro.avium.maintainer", "");
+        if (TextUtils.isEmpty(maintainer)) {
+            maintainer = UNKNOWN;
+        }
         TextView maintainerView = mLayoutPreference.findViewById(R.id.maintainer_value);
-        maintainerView.setText(SystemProperties.get("ro.avium.maintainer", UNKNOWN));
+        if (maintainerView != null) {
+            maintainerView.setText(maintainer);
+        }
 
         TextView kernelView = mLayoutPreference.findViewById(R.id.kernel_value);
-        kernelView.setText(getKernelVersion());
+        if (kernelView != null) {
+            kernelView.setText(getKernelVersion());
+        }
 
         TextView officialView = mLayoutPreference.findViewById(R.id.is_official_value);
-        officialView.setText(getOfficialStatus());
+        if (officialView != null) {
+            officialView.setText(getOfficialStatus());
+        }
     }
 
-    /**
-     * get kernel version.
-     */
     private String getKernelVersion() {
-        try {
-            BufferedReader reader = new BufferedReader(new FileReader(PROC_VERSION_PATH));
-            String line;
-            if ((line = reader.readLine()) != null) {
-                //only get kernel version
-                return line.split("\\s+")[2];
+        try (BufferedReader reader = new BufferedReader(new FileReader(PROC_VERSION_PATH))) {
+            String line = reader.readLine();
+            if (line != null) {
+                String[] parts = line.trim().split("\s+");
+                if (parts.length >= 3) {
+                    return parts[2];
+                }
             }
-            reader.close();
         } catch (IOException e) {
-            // e.printStackTrace();
+            // Fall through to UNKNOWN
         }
         return UNKNOWN;
     }
 
-    /**
-     * get official status
-     */
     private String getOfficialStatus() {
         return SystemProperties.getBoolean("ro.avium.is_official", false) ? "Official" : "Unofficial";
     }
-
 }
