@@ -27,6 +27,7 @@ import static android.net.wifi.SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSI
 import static android.net.wifi.WifiAvailableChannel.OP_MODE_SAP;
 import static android.net.wifi.WifiManager.WIFI_AP_STATE_DISABLED;
 import static android.net.wifi.WifiManager.WIFI_AP_STATE_ENABLED;
+import static android.net.wifi.WifiManager.WIFI_AP_STATE_FAILED;
 
 import android.content.Context;
 import android.net.TetheringManager;
@@ -35,6 +36,7 @@ import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.WifiAvailableChannel;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiScanner;
+import android.os.Handler;
 import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.Log;
@@ -62,6 +64,7 @@ public class WifiHotspotRepository {
             "persist.avium.wifi.force_6ghz_hotspot";
 
     private static final int RESTART_INTERVAL_MS = 100;
+    private static final int RESTART_TIMEOUT_MS = 10_000;
 
     /** Wi-Fi hotspot band unknown. */
     public static final int BAND_UNKNOWN = 0;
@@ -109,6 +112,8 @@ public class WifiHotspotRepository {
     protected SapBand mBand6g = new SapBand(WifiScanner.WIFI_BAND_6_GHZ);
     protected MutableLiveData<Boolean> m6gAvailable;
     protected boolean mIsWpa3SaeSupported;
+    protected boolean mHasSoftApCapability;
+    private Boolean mLastForce6GhzHotspotEnabled;
     protected ActiveCountryCodeChangedCallback mActiveCountryCodeChangedCallback;
 
     @VisibleForTesting
@@ -126,6 +131,13 @@ public class WifiHotspotRepository {
     boolean mIsRestarting;
     @VisibleForTesting
     MutableLiveData<Boolean> mRestarting;
+    private final Runnable mRestartTimeoutRunnable = () -> {
+        if (mIsRestarting) {
+            Log.w(TAG, "Hotspot restart timed out after " + RESTART_TIMEOUT_MS
+                    + "ms, clearing restarting state.");
+            setRestarting(false);
+        }
+    };
 
     public WifiHotspotRepository(@NonNull Context appContext, @NonNull WifiManager wifiManager,
             @NonNull TetheringManager tetheringManager) {
@@ -205,6 +217,16 @@ public class WifiHotspotRepository {
      * Refresh data from the SoftApConfiguration.
      */
     public void refresh() {
+        boolean force6GhzEnabled = isForce6GhzHotspotEnabled();
+        if (mLastForce6GhzHotspotEnabled == null
+                || mLastForce6GhzHotspotEnabled != force6GhzEnabled) {
+            mLastForce6GhzHotspotEnabled = force6GhzEnabled;
+            mBand5g.isChannelsReady = false;
+            mBand6g.isChannelsReady = false;
+            if (!Boolean.TRUE.equals(mIs6gBandSupported)) {
+                mIs6gBandSupported = null;
+            }
+        }
         updateSecurityType();
         update6gAvailable();
         update5gAvailable();
@@ -346,7 +368,7 @@ public class WifiHotspotRepository {
         }
         SoftApConfiguration.Builder configBuilder = new SoftApConfiguration.Builder(config);
         if (speedType == SPEED_6GHZ) {
-            if (!isWpa3SaeSupported()) {
+            if (mHasSoftApCapability && !isWpa3SaeSupported()) {
                 Log.w(TAG, "Skip 6 GHz hotspot because WPA3 SAE is not supported");
                 return;
             }
@@ -372,7 +394,8 @@ public class WifiHotspotRepository {
             // we're moving from 6GHz to something else.
             String passphrase = generatePassword(config);
             if ((passphrase.length() >= 8) && (config.getBand() & BAND_6GHZ) != 0) {
-                configBuilder.setPassphrase(passphrase, isWpa3SaeSupported()
+                boolean useWpa3Transition = !mHasSoftApCapability || isWpa3SaeSupported();
+                configBuilder.setPassphrase(passphrase, useWpa3Transition
                         ? SECURITY_TYPE_WPA3_SAE_TRANSITION : SECURITY_TYPE_WPA2_PSK);
             }
         }
@@ -398,11 +421,15 @@ public class WifiHotspotRepository {
      * @return {@code true} if Wi-Fi 5 GHz Band is supported
      */
     public boolean is5GHzBandSupported() {
-        if (mIs5gBandSupported == null) {
-            mIs5gBandSupported = mWifiManager.is5GHzBandSupported();
-            log("is5GHzBandSupported():" + mIs5gBandSupported);
+        if (Boolean.TRUE.equals(mIs5gBandSupported)) {
+            return true;
         }
-        return mIs5gBandSupported;
+        boolean supported = mWifiManager.is5GHzBandSupported();
+        if (supported) {
+            mIs5gBandSupported = true;
+        }
+        log("is5GHzBandSupported():" + supported);
+        return supported;
     }
 
     /**
@@ -443,11 +470,15 @@ public class WifiHotspotRepository {
      * @return {@code true} if Wi-Fi 6 GHz Band is supported
      */
     public boolean is6GHzBandSupported() {
-        if (mIs6gBandSupported == null) {
-            mIs6gBandSupported = mWifiManager.is6GHzBandSupported();
-            log("is6GHzBandSupported():" + mIs6gBandSupported);
+        if (Boolean.TRUE.equals(mIs6gBandSupported)) {
+            return true;
         }
-        return mIs6gBandSupported;
+        boolean supported = mWifiManager.is6GHzBandSupported();
+        if (supported) {
+            mIs6gBandSupported = true;
+        }
+        log("is6GHzBandSupported():" + supported);
+        return supported;
     }
 
     /**
@@ -456,7 +487,7 @@ public class WifiHotspotRepository {
      * @return {@code true} if Wi-Fi Hotspot 6 GHz Band is available
      */
     public boolean is6gAvailable() {
-        if (!isWpa3SaeSupported()) {
+        if (mHasSoftApCapability && !mIsWpa3SaeSupported) {
             return false;
         }
         if (isForce6GhzHotspotEnabled()) {
@@ -490,6 +521,13 @@ public class WifiHotspotRepository {
      */
     public boolean isWpa3SaeSupported() {
         return mIsWpa3SaeSupported;
+    }
+
+    /**
+     * Return whether SoftApCapability has been reported by the framework.
+     */
+    public boolean hasSoftApCapability() {
+        return mHasSoftApCapability;
     }
 
     @VisibleForTesting
@@ -542,8 +580,8 @@ public class WifiHotspotRepository {
      * @return {@code true} if Wi-Fi Hotspot Speed Feature is available
      */
     public boolean isSpeedFeatureAvailable() {
-        if (mIsSpeedFeatureAvailable != null) {
-            return mIsSpeedFeatureAvailable;
+        if (Boolean.TRUE.equals(mIsSpeedFeatureAvailable)) {
+            return true;
         }
 
         // Check config to show Wi-Fi hotspot speed feature
@@ -553,9 +591,9 @@ public class WifiHotspotRepository {
             return false;
         }
 
-        // Check if 5 GHz band is not supported
+        // Check if 5 GHz band is not supported (do not permanently cache false when Wi-Fi
+        // is off so capability can be re-evaluated once Wi-Fi initializes).
         if (!is5GHzBandSupported()) {
-            mIsSpeedFeatureAvailable = false;
             log("isSpeedFeatureAvailable():false, 5 GHz band is not supported on this device");
             return false;
         }
@@ -629,6 +667,13 @@ public class WifiHotspotRepository {
         if (mRestarting != null) {
             mRestarting.setValue(mIsRestarting);
         }
+        Handler mainHandler = mAppContext.getMainThreadHandler();
+        if (mainHandler != null) {
+            mainHandler.removeCallbacks(mRestartTimeoutRunnable);
+            if (isRestarting) {
+                mainHandler.postDelayed(mRestartTimeoutRunnable, RESTART_TIMEOUT_MS);
+            }
+        }
     }
 
     /**
@@ -685,11 +730,20 @@ public class WifiHotspotRepository {
                 return;
             }
             if (state == WIFI_AP_STATE_DISABLED) {
-                mAppContext.getMainThreadHandler().postDelayed(() -> startTethering(),
-                        RESTART_INTERVAL_MS);
+                Handler mainHandler = mAppContext.getMainThreadHandler();
+                Runnable startRunnable = () -> {
+                    if (mIsRestarting) {
+                        startTethering();
+                    }
+                };
+                if (mainHandler != null) {
+                    mainHandler.postDelayed(startRunnable, RESTART_INTERVAL_MS);
+                } else {
+                    startRunnable.run();
+                }
                 return;
             }
-            if (state == WIFI_AP_STATE_ENABLED) {
+            if (state == WIFI_AP_STATE_ENABLED || state == WIFI_AP_STATE_FAILED) {
                 refresh();
                 setRestarting(false);
             }
@@ -698,14 +752,33 @@ public class WifiHotspotRepository {
         @Override
         public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
             log("onCapabilityChanged(), softApCapability:" + softApCapability);
+            final boolean hadCapability = mHasSoftApCapability;
             final boolean wasWpa3SaeSupported = mIsWpa3SaeSupported;
+            final boolean had5gCapability = mBand5g.hasCapability;
+            final boolean had6gCapability = mBand6g.hasCapability;
+            mHasSoftApCapability = true;
             mIsWpa3SaeSupported = softApCapability.areFeaturesSupported(
                     SoftApCapability.SOFTAP_FEATURE_WPA3_SAE);
             mBand5g.hasCapability = softApCapability.getSupportedChannelList(BAND_5GHZ).length > 0;
             mBand6g.hasCapability = softApCapability.getSupportedChannelList(BAND_6GHZ).length > 0;
+            if (mBand5g.hasCapability
+                    || softApCapability.areFeaturesSupported(
+                            SoftApCapability.SOFTAP_FEATURE_BAND_5G_SUPPORTED)) {
+                mIs5gBandSupported = true;
+            }
+            if (mBand6g.hasCapability
+                    || softApCapability.areFeaturesSupported(
+                            SoftApCapability.SOFTAP_FEATURE_BAND_6G_SUPPORTED)) {
+                mIs6gBandSupported = true;
+            }
             updateCapabilityChanged();
-            if (wasWpa3SaeSupported != mIsWpa3SaeSupported) {
+            if (!hadCapability || wasWpa3SaeSupported != mIsWpa3SaeSupported
+                    || had6gCapability != mBand6g.hasCapability) {
                 update6gAvailable();
+                updateSpeedType();
+            }
+            if (!hadCapability || had5gCapability != mBand5g.hasCapability) {
+                update5gAvailable();
                 updateSpeedType();
             }
             updateSecurityType();
@@ -720,7 +793,8 @@ public class WifiHotspotRepository {
 
         @Override
         public void onTetheringFailed(int error) {
-            log("onTetheringFailed(), error:" + error);
+            Log.w(TAG, "onTetheringFailed(), error:" + error);
+            setRestarting(false);
         }
     }
 
@@ -764,7 +838,8 @@ public class WifiHotspotRepository {
     }
 
     private SoftApConfiguration sanitizeSoftApConfiguration(@NonNull SoftApConfiguration config) {
-        if (!isWpa3SecurityType(config.getSecurityType()) || isWpa3SaeSupported()) {
+        if (!isWpa3SecurityType(config.getSecurityType()) || !mHasSoftApCapability
+                || isWpa3SaeSupported()) {
             return config;
         }
 
@@ -778,7 +853,7 @@ public class WifiHotspotRepository {
     }
 
     private int getSupportedSecurityType(int securityType) {
-        if (isWpa3SecurityType(securityType) && !isWpa3SaeSupported()) {
+        if (isWpa3SecurityType(securityType) && mHasSoftApCapability && !isWpa3SaeSupported()) {
             Log.w(TAG, "WPA3 SAE is not supported, falling back to WPA2");
             return SECURITY_TYPE_WPA2_PSK;
         }

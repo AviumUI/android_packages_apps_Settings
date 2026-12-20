@@ -29,6 +29,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.wifi.ScanResult;
+import android.net.wifi.SoftApCapability;
 import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.SoftApInfo;
 import android.net.wifi.WifiManager;
@@ -201,6 +202,19 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
                     mSoftApInfos.clear();
                     mSoftApInfos.addAll(softApInfoList);
                     updateHotspotDetailsSummary();
+                }
+
+                @Override
+                public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
+                    if (m160MhzPreferenceController != null) {
+                        m160MhzPreferenceController.updateCapability(softApCapability);
+                    }
+                    if (mWifiVersionPreferenceController != null) {
+                        mWifiVersionPreferenceController.updateCapability(softApCapability);
+                    }
+                    if (mChannelPreferenceController != null) {
+                        mChannelPreferenceController.updateCapability(softApCapability);
+                    }
                 }
             };
 
@@ -422,6 +436,19 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         mPasswordPreferenceController.setSecurityType(config.getSecurityType());
 
         mWifiTetherViewModel.setSoftApConfiguration(config);
+        if (context == m160MhzPreferenceController && mChannelPreferenceController != null) {
+            mChannelPreferenceController.setRequire5g160Mhz(
+                    m160MhzPreferenceController.is5g160MhzEnabled());
+            mChannelPreferenceController.updateDisplay();
+        }
+        if (context == mWifiVersionPreferenceController && isAdded()) {
+            if (mSecurityPreferenceController != null) {
+                mSecurityPreferenceController.updateDisplay();
+            }
+            if (mPasswordPreferenceController != null) {
+                mPasswordPreferenceController.updateDisplay();
+            }
+        }
     }
 
     @VisibleForTesting
@@ -478,11 +505,15 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
             mWifiVersionPreferenceController.setupWifiVersion(configBuilder);
         }
         if (m160MhzPreferenceController != null) {
-            m160MhzPreferenceController.setup5g160MhzMode(configBuilder);
+            m160MhzPreferenceController.setup5g160MhzMode(configBuilder, currentConfig);
         }
         if (mChannelPreferenceController != null) {
             mChannelPreferenceController.setupFixedChannel(configBuilder);
-            mChannelPreferenceController.preservePinnedChannels(configBuilder, currentConfig);
+            if (!is160MhzEnabled
+                    || WifiTether160MhzPreferenceController.isConfigCompatibleWith5g160Mhz(
+                            currentConfig)) {
+                mChannelPreferenceController.preservePinnedChannels(configBuilder, currentConfig);
+            }
         }
         return configBuilder.build();
     }

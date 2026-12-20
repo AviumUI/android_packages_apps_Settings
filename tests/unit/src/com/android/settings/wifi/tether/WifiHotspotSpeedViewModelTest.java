@@ -126,12 +126,14 @@ public class WifiHotspotSpeedViewModelTest {
     @Test
     @UiThreadTest
     public void on6gAvailableChanged_itsAvailable_setLiveData6gEnabled() {
+        mViewModel.mSpeedInfo6g.mIsVisible = false;
         mViewModel.mSpeedInfo6g.mIsEnabled = false;
 
         mViewModel.on6gAvailableChanged(true);
 
         verify(mSpeedInfoMapData).setValue(mViewModel.mSpeedInfoMap);
         WifiHotspotSpeedViewModel.SpeedInfo speedInfo = mViewModel.mSpeedInfoMap.get(SPEED_6GHZ);
+        assertThat(speedInfo.mIsVisible).isTrue();
         assertThat(speedInfo.mIsEnabled).isTrue();
         assertThat(speedInfo.mSummary).isEqualTo(mContext.getString(RES_SPEED_6G_SUMMARY));
     }
