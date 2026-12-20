@@ -12,19 +12,14 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
-*/
+ */
 package org.avium.settings.aboutphone;
 
 import android.app.WallpaperManager;
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.drawable.BitmapDrawable;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
-import android.renderscript.Allocation;
-import android.renderscript.Element;
-import android.renderscript.RenderScript;
-import android.renderscript.ScriptIntrinsicBlur;
 import android.util.Log;
 import android.widget.ImageView;
 
@@ -33,12 +28,15 @@ import androidx.preference.PreferenceScreen;
 
 import com.android.settings.R;
 import com.android.settingslib.core.AbstractPreferenceController;
+import com.android.settingslib.utils.ThreadUtils;
 import com.android.settingslib.widget.LayoutPreference;
+
+import java.lang.ref.WeakReference;
 
 public class AviumHeaderController extends AbstractPreferenceController {
 
     private static final String TAG = "AviumHeaderController";
-    private static final float BLUR_RADIUS = 30f;
+    private static final float BLUR_RADIUS_DP = 16f;
     private LayoutPreference mLayoutPreference;
 
     public AviumHeaderController(Context context, String key) {
@@ -70,56 +68,36 @@ public class AviumHeaderController extends AbstractPreferenceController {
             return;
         }
         ImageView wallpaperImageView = mLayoutPreference.findViewById(R.id.wallpaper_blur_image);
-        if (wallpaperImageView != null) {
+        if (wallpaperImageView == null) {
+            return;
+        }
+        final float density = mContext.getResources().getDisplayMetrics().density;
+        final float blurRadiusPx = BLUR_RADIUS_DP * density;
+        wallpaperImageView.setRenderEffect(
+                RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP));
+
+        final Context appContext = mContext.getApplicationContext();
+        final WeakReference<ImageView> imageViewRef = new WeakReference<>(wallpaperImageView);
+        ThreadUtils.postOnBackgroundThread(() -> {
+            Drawable wallpaperDrawable = null;
             try {
-                WallpaperManager wallpaperManager = WallpaperManager.getInstance(mContext);
-                Drawable wallpaperDrawable = wallpaperManager.getDrawable();
-
-                if (wallpaperDrawable == null) {
-                    //Log.e(TAG, "Wallpaper null!");
-                    return;
+                WallpaperManager wallpaperManager = WallpaperManager.getInstance(appContext);
+                if (wallpaperManager != null) {
+                    wallpaperDrawable = wallpaperManager.getFastDrawable();
+                    if (wallpaperDrawable == null) {
+                        wallpaperDrawable = wallpaperManager.getDrawable();
+                    }
                 }
-
-                Bitmap wallpaperBitmap = drawableToBitmap(wallpaperDrawable);
-                Bitmap blurredBitmap = blurBitmap(mContext, wallpaperBitmap, BLUR_RADIUS);
-                wallpaperImageView.setImageBitmap(blurredBitmap);
-                //Log.d(TAG, "Wallpaper successfully");
             } catch (Exception e) {
-                Log.e(TAG, "Failed to blur wallpaper", e);
+                Log.w(TAG, "Failed to load wallpaper for About Phone header", e);
             }
-        }
-    }
-
-    private static Bitmap drawableToBitmap(Drawable drawable) {
-        if (drawable instanceof BitmapDrawable) {
-            return ((BitmapDrawable) drawable).getBitmap();
-        }
-
-        int width = drawable.getIntrinsicWidth();
-        width = width > 0 ? width : 1;
-        int height = drawable.getIntrinsicHeight();
-        height = height > 0 ? height : 1;
-
-        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
-        drawable.draw(canvas);
-
-        return bitmap;
-    }
-
-    //blur
-    private static Bitmap blurBitmap(Context context, Bitmap bitmap, float radius) {
-        Bitmap outputBitmap = Bitmap.createBitmap(bitmap);
-        RenderScript rs = RenderScript.create(context);
-        ScriptIntrinsicBlur blurScript = ScriptIntrinsicBlur.create(rs, Element.U8_4(rs));
-        Allocation allIn = Allocation.createFromBitmap(rs, bitmap);
-        Allocation allOut = Allocation.createFromBitmap(rs, outputBitmap);
-        blurScript.setRadius(radius > 25f ? 25f : radius);  //blur raduis
-        blurScript.setInput(allIn);
-        blurScript.forEach(allOut);
-        allOut.copyTo(outputBitmap);
-        rs.destroy();
-        return outputBitmap;
+            final Drawable resolved = wallpaperDrawable;
+            ThreadUtils.postOnMainThread(() -> {
+                ImageView target = imageViewRef.get();
+                if (target != null && resolved != null) {
+                    target.setImageDrawable(resolved);
+                }
+            });
+        });
     }
 }

@@ -18,30 +18,31 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="16dp">
+    android:paddingBottom="8dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="13sp"
         android:fontFamily="sans-serif-medium"
+        android:paddingStart="4dp"
         android:paddingTop="16dp"
+        android:paddingEnd="4dp"
         android:paddingBottom="8dp"
         android:text="@string/avium_maintainer_info_title"
-        android:textAppearance="?android:attr/textAppearanceListItem"
-        android:textColor="?android:attr/textColorPrimary" />
+        android:textColor="@color/settingslib_materialColorPrimary"
+        android:textSize="14sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/avium_card_background"
+        android:clipToOutline="true"
         android:orientation="vertical"
-        android:paddingStart="24dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="12dp">
+        android:outlineProvider="background"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp">
 
         <!-- Maintainer -->
         <LinearLayout
@@ -52,20 +53,21 @@
             android:paddingBottom="12dp">
 
             <TextView
+                style="@style/AviumMaintainerTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/avium_maintainer"
-                style="@style/AviumMaintainerTitle" />
+                android:text="@string/avium_maintainer" />
 
             <TextView
                 android:id="@+id/maintainer_value"
+                style="@style/AviumMaintainerValue"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
                 android:layout_weight="1"
-                android:gravity="end"
                 android:ellipsize="end"
-                android:maxLines="1"
-                style="@style/AviumMaintainerValue" />
+                android:gravity="end"
+                android:maxLines="1" />
         </LinearLayout>
 
         <!-- kernel version -->
@@ -77,24 +79,24 @@
             android:paddingBottom="12dp">
 
             <TextView
+                style="@style/AviumMaintainerTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/avium_kernel_version"
-                style="@style/AviumMaintainerTitle" />
+                android:text="@string/avium_kernel_version" />
 
             <TextView
                 android:id="@+id/kernel_value"
+                style="@style/AviumMaintainerValue"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:layout_weight="1"
-                android:gravity="end"
                 android:ellipsize="end"
-                android:maxLines="1"
-                style="@style/AviumMaintainerValue" />
+                android:gravity="end"
+                android:maxLines="1" />
         </LinearLayout>
 
-        <!-- Official Status  -->
+        <!-- Official Status -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -103,20 +105,21 @@
             android:paddingBottom="12dp">
 
             <TextView
+                style="@style/AviumMaintainerTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/avium_official_status"
-                style="@style/AviumMaintainerTitle" />
+                android:text="@string/avium_official_status" />
 
             <TextView
                 android:id="@+id/is_official_value"
+                style="@style/AviumMaintainerValue"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
                 android:layout_weight="1"
-                android:gravity="end"
                 android:ellipsize="end"
-                android:maxLines="1"
-                style="@style/AviumMaintainerValue" />
+                android:gravity="end"
+                android:maxLines="1" />
         </LinearLayout>
 
     </LinearLayout>

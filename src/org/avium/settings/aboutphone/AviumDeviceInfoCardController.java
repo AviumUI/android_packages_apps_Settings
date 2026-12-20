@@ -12,17 +12,19 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
-*/
+ */
+
 package org.avium.settings.aboutphone;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Environment;
 import android.os.StatFs;
 import android.os.SystemProperties;
 import android.os.storage.StorageManager;
-import android.util.DisplayMetrics;
+import android.text.TextUtils;
 import android.view.WindowManager;
 import android.widget.TextView;
 
@@ -31,15 +33,15 @@ import androidx.preference.PreferenceScreen;
 
 import com.android.settings.R;
 import com.android.settingslib.core.AbstractPreferenceController;
-import com.android.settingslib.widget.LayoutPreference;
 import com.android.settingslib.deviceinfo.StorageManagerVolumeProvider;
+import com.android.settingslib.widget.LayoutPreference;
 
 import java.io.File;
 
 public class AviumDeviceInfoCardController extends AbstractPreferenceController {
 
-    private LayoutPreference mLayoutPreference;
     private static final String UNKNOWN = "Unknown";
+    private LayoutPreference mLayoutPreference;
 
     public AviumDeviceInfoCardController(Context context, String key) {
         super(context);
@@ -70,56 +72,68 @@ public class AviumDeviceInfoCardController extends AbstractPreferenceController 
             return;
         }
 
-        // model
-        TextView modelView = mLayoutPreference.findViewById(R.id.device_model_value);
-        modelView.setText(getDeviceModel());
+        setTextIfPresent(R.id.device_model_value, getDeviceModel());
+        setTextIfPresent(R.id.processor_value, getSocModel());
+        setTextIfPresent(R.id.android_version_value, Build.VERSION.RELEASE);
+        setTextIfPresent(R.id.ram_value, getTotalRam());
+        setTextIfPresent(R.id.storage_value, getStorageInfo());
+        setTextIfPresent(R.id.system_version_value, getSystemDisplayVersion());
+        setTextIfPresent(R.id.screen_resolution_value, getScreenResolution());
+    }
 
-        // soc
-        TextView processorView = mLayoutPreference.findViewById(R.id.processor_value);
-        processorView.setText(getSocModel());
+    private void setTextIfPresent(int viewId, String value) {
+        TextView view = mLayoutPreference.findViewById(viewId);
+        if (view != null) {
+            view.setText(value);
+        }
+    }
 
-        // android version
-        TextView androidVersionView = mLayoutPreference.findViewById(R.id.android_version_value);
-        androidVersionView.setText(Build.VERSION.RELEASE);
-
-        // ram
-        TextView ramView = mLayoutPreference.findViewById(R.id.ram_value);
-        ramView.setText(getTotalRam());
-
-        // rom
-        TextView storageView = mLayoutPreference.findViewById(R.id.storage_value);
-        storageView.setText(getStorageInfo());
-
-        // ssystem version
-        TextView systemVersionView = mLayoutPreference.findViewById(R.id.system_version_value);
-        systemVersionView.setText(getSystemDisplayVersion());
-
-        // screen
-        TextView resolutionView = mLayoutPreference.findViewById(R.id.screen_resolution_value);
-        resolutionView.setText(getScreenResolution());
+    private static boolean isValidPropValue(String value) {
+        return !TextUtils.isEmpty(value) && !UNKNOWN.equalsIgnoreCase(value.trim());
     }
 
     private String getDeviceModel() {
-        if (!SystemProperties.get("ro.avium.device.codename").equals("Unknown")) {
-            return SystemProperties.get("ro.avium.device.codename");
+        String aviumModel = SystemProperties.get("ro.avium.device.codename", "");
+        if (isValidPropValue(aviumModel)) {
+            return aviumModel;
         }
-        return SystemProperties.get("ro.product.model", Build.MODEL);
+        String productModel = SystemProperties.get("ro.product.model", "");
+        if (isValidPropValue(productModel)) {
+            return productModel;
+        }
+        return !TextUtils.isEmpty(Build.MODEL) ? Build.MODEL : UNKNOWN;
     }
 
     private String getSocModel() {
-        if(!SystemProperties.get("ro.avium.soc.model").equals("Unknown")) {
-            return SystemProperties.get("ro.avium.soc.model");
+        String aviumSoc = SystemProperties.get("ro.avium.soc.model", "");
+        if (isValidPropValue(aviumSoc)) {
+            return aviumSoc;
         }
-        return SystemProperties.get("ro.soc.model", UNKNOWN);
+        String socModel = SystemProperties.get("ro.soc.model", "");
+        if (isValidPropValue(socModel)) {
+            return socModel;
+        }
+        if (isValidPropValue(Build.SOC_MODEL)) {
+            return Build.SOC_MODEL;
+        }
+        String boardPlatform = SystemProperties.get("ro.board.platform", "");
+        if (isValidPropValue(boardPlatform)) {
+            return boardPlatform;
+        }
+        return UNKNOWN;
     }
 
     private String getTotalRam() {
-        ActivityManager actManager = (ActivityManager) mContext.getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager actManager =
+                (ActivityManager) mContext.getSystemService(Context.ACTIVITY_SERVICE);
+        if (actManager == null) {
+            return UNKNOWN;
+        }
         ActivityManager.MemoryInfo memInfo = new ActivityManager.MemoryInfo();
         actManager.getMemoryInfo(memInfo);
         double totalRamGbDecimal = memInfo.totalMem / 1_000_000_000d;
 
-        final int[] buckets = new int[] { 1, 2, 3, 4, 6, 8, 10, 12, 16, 24 };
+        final int[] buckets = new int[] { 1, 2, 3, 4, 6, 8, 10, 12, 16, 24, 32 };
         int best = buckets[0];
         double bestDiff = Double.MAX_VALUE;
         for (int b : buckets) {
@@ -154,7 +168,7 @@ public class AviumDeviceInfoCardController extends AbstractPreferenceController 
             long totalG = Math.round(totalBytes / 1_000_000_000d);
             long freeG = (long) Math.floor(freeBytes / 1_000_000_000d);
             if (freeG < 0) freeG = 0;
-            long usedG = totalG - freeG;
+            long usedG = Math.max(0L, totalG - freeG);
 
             return usedG + "/" + totalG + "G";
         } catch (Exception e) {
@@ -163,18 +177,30 @@ public class AviumDeviceInfoCardController extends AbstractPreferenceController 
     }
 
     private String getSystemDisplayVersion() {
-        return SystemProperties.get("ro.avium.display.version", UNKNOWN);
+        String displayVer = SystemProperties.get("ro.avium.display.version", "");
+        if (isValidPropValue(displayVer)) {
+            return displayVer;
+        }
+        String aviumVer = SystemProperties.get("ro.avium.version", "");
+        if (isValidPropValue(aviumVer)) {
+            return aviumVer;
+        }
+        return !TextUtils.isEmpty(Build.DISPLAY) ? Build.DISPLAY : UNKNOWN;
     }
 
     private String getScreenResolution() {
         try {
-            WindowManager wm = (WindowManager) mContext.getSystemService(Context.WINDOW_SERVICE);
-            final DisplayMetrics metrics = new DisplayMetrics();
+            WindowManager wm = mContext.getSystemService(WindowManager.class);
             if (wm != null) {
-                wm.getDefaultDisplay().getRealMetrics(metrics);
-                return metrics.heightPixels + " x " + metrics.widthPixels;
+                Rect bounds = wm.getMaximumWindowMetrics().getBounds();
+                int longEdge = Math.max(bounds.width(), bounds.height());
+                int shortEdge = Math.min(bounds.width(), bounds.height());
+                if (longEdge > 0 && shortEdge > 0) {
+                    return longEdge + " x " + shortEdge;
+                }
             }
         } catch (Exception e) {
+            // Fall through to UNKNOWN
         }
         return UNKNOWN;
     }
