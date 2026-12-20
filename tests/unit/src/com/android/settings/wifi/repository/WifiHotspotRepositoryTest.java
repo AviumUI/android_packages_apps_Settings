@@ -25,6 +25,7 @@ import static android.net.wifi.SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSI
 import static android.net.wifi.WifiAvailableChannel.OP_MODE_SAP;
 import static android.net.wifi.WifiManager.WIFI_AP_STATE_DISABLED;
 import static android.net.wifi.WifiManager.WIFI_AP_STATE_ENABLED;
+import static android.net.wifi.WifiManager.WIFI_AP_STATE_FAILED;
 
 import static com.android.settings.wifi.repository.WifiHotspotRepository.BAND_2GHZ_5GHZ;
 import static com.android.settings.wifi.repository.WifiHotspotRepository.BAND_2GHZ_5GHZ_6GHZ;
@@ -689,9 +690,20 @@ public class WifiHotspotRepositoryTest {
     @Test
     public void isSpeedFeatureAvailable_5gBandNotSupported_returnFalse() {
         mRepository.mIsConfigShowSpeed = true;
-        mRepository.mIs5gBandSupported = false;
+        mRepository.mIs5gBandSupported = null;
+        when(mWifiManager.is5GHzBandSupported()).thenReturn(false);
 
         assertThat(mRepository.isSpeedFeatureAvailable()).isFalse();
+    }
+
+    @Test
+    public void is6GHzBandSupported_falseNotCachedPermanently_updatesWhenWifiTurnsOn() {
+        mRepository.mIs6gBandSupported = null;
+        when(mWifiManager.is6GHzBandSupported()).thenReturn(false);
+        assertThat(mRepository.is6GHzBandSupported()).isFalse();
+
+        when(mWifiManager.is6GHzBandSupported()).thenReturn(true);
+        assertThat(mRepository.is6GHzBandSupported()).isTrue();
     }
 
     @Test
@@ -784,6 +796,15 @@ public class WifiHotspotRepositoryTest {
         mRepository.mIsRestarting = true;
 
         mRepository.mSoftApCallback.onStateChanged(WIFI_AP_STATE_ENABLED, 0);
+
+        assertThat(mRepository.mIsRestarting).isFalse();
+    }
+
+    @Test
+    public void onStateChanged_stateFailedAndRestartingTrue_setRestartingFalse() {
+        mRepository.mIsRestarting = true;
+
+        mRepository.mSoftApCallback.onStateChanged(WIFI_AP_STATE_FAILED, 0);
 
         assertThat(mRepository.mIsRestarting).isFalse();
     }

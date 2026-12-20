@@ -28,6 +28,9 @@ import android.net.wifi.WifiAvailableChannel;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiScanner;
 import android.os.Bundle;
+import android.os.SystemProperties;
+import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.SparseIntArray;
 
@@ -55,6 +58,11 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
         SelectorWithWidgetPreference.OnClickListener {
 
     private static final String TAG = "WifiTetherChannelSettings";
+    private static final String FORCE_6GHZ_HOTSPOT_PROPERTY =
+            "persist.avium.wifi.force_6ghz_hotspot";
+    private static final int[] STANDARD_6GHZ_PSC_CHANNELS = new int[] {
+            5, 21, 37, 53, 69, 85, 101, 117, 133, 149, 165, 181, 197, 213
+    };
 
     private static final BandOption[] BAND_OPTIONS = new BandOption[] {
             new BandOption(WifiScanner.WIFI_BAND_24_GHZ, SoftApConfiguration.BAND_2GHZ),
@@ -219,7 +227,7 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
         Set<String> values = new HashSet<>();
         for (BandOption bandOption : BAND_OPTIONS) {
             if (bandOption.softApBand == SoftApConfiguration.BAND_6GHZ
-                    && !mWifiHotspotRepository.isWpa3SaeSupported()) {
+                    && !isWpa3SaeSupportedFor6Ghz()) {
                 continue;
             }
             List<ChannelOption> channelOptions = getChannelOptions(bandOption, values);
@@ -310,6 +318,28 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
                         getChannelLabel(bandLabel, channel, false), false);
             }
         }
+
+        // Only fall back beyond the regulatory list when force_6ghz_hotspot is explicitly
+        // enabled by the user AND the device reports 6 GHz hardware support.
+        if (bandOption.softApBand == SoftApConfiguration.BAND_6GHZ
+                && options.isEmpty()
+                && isForce6GhzHotspotEnabled()
+                && is6GhzHardwareSupported()) {
+            if (mSoftApCapability != null) {
+                int[] channels = mSoftApCapability.getSupportedChannelList(
+                        SoftApConfiguration.BAND_6GHZ);
+                for (int channel : channels) {
+                    addChannelOption(options, values, SoftApConfiguration.BAND_6GHZ, channel,
+                            getChannelLabel(bandLabel, channel, false), false);
+                }
+            }
+            if (options.isEmpty()) {
+                for (int channel : STANDARD_6GHZ_PSC_CHANNELS) {
+                    addChannelOption(options, values, SoftApConfiguration.BAND_6GHZ, channel,
+                            getChannelLabel(bandLabel, channel, false), false);
+                }
+            }
+        }
         options.sort((first, second) -> Integer.compare(first.channel, second.channel));
         return options;
     }
@@ -364,7 +394,10 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
                     keep160MhzEnabled
                             ? SoftApInfo.CHANNEL_WIDTH_160MHZ
                             : SoftApInfo.CHANNEL_WIDTH_AUTO);
-            if (WifiTetherChannelPreferenceController.AUTO_VALUE.equals(option.value)) {
+            boolean isFixedChannelSelection =
+                    !WifiTetherChannelPreferenceController.AUTO_VALUE.equals(option.value)
+                            && option.channel > 0;
+            if (!isFixedChannelSelection) {
                 if (keep160MhzEnabled) {
                     set5gAutoChannel(builder);
                 } else {
@@ -372,8 +405,21 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
                 }
             } else {
                 builder.setChannel(option.channel, option.band);
+                if (option.band == SoftApConfiguration.BAND_6GHZ
+                        && isRestrictedSecurityTypeFor6Ghz(config.getSecurityType())) {
+                    String passphrase = config.getPassphrase();
+                    if (TextUtils.isEmpty(passphrase)) {
+                        passphrase = mWifiHotspotRepository.generatePassword();
+                    }
+                    builder.setPassphrase(passphrase, SoftApConfiguration.SECURITY_TYPE_WPA3_SAE);
+                }
             }
-            mWifiHotspotRepository.setSoftApConfiguration(builder.build());
+            SoftApConfiguration newConfig = builder.build();
+            if (isFixedChannelSelection && getContext() != null) {
+                Settings.Global.putInt(getContext().getContentResolver(),
+                        WifiTetherFixedChannelPreferenceController.SETTING, 1);
+            }
+            mWifiHotspotRepository.setSoftApConfiguration(newConfig);
             // Read back the framework's accepted configuration; the repository may reject
             // a write while tethering restarts or sanitize an unsupported request.
             refreshPreferences();
@@ -432,6 +478,47 @@ public class WifiTetherChannelSettings extends DashboardFragment implements
         return supports160Mhz
                 ? getString(R.string.wifi_tether_channel_160mhz_summary, label)
                 : label;
+    }
+
+    private boolean isForce6GhzHotspotEnabled() {
+        return SystemProperties.getBoolean(FORCE_6GHZ_HOTSPOT_PROPERTY, false);
+    }
+
+    private boolean is6GhzHardwareSupported() {
+        if (mWifiHotspotRepository != null && mWifiHotspotRepository.is6GHzBandSupported()) {
+            return true;
+        }
+        if (mSoftApCapability != null) {
+            if (mSoftApCapability.areFeaturesSupported(
+                    SoftApCapability.SOFTAP_FEATURE_BAND_6G_SUPPORTED)
+                    || mSoftApCapability.getSupportedChannelList(
+                            SoftApConfiguration.BAND_6GHZ).length > 0) {
+                return true;
+            }
+        }
+        return mWifiManager != null && mWifiManager.is6GHzBandSupported();
+    }
+
+    private boolean isWpa3SaeSupportedFor6Ghz() {
+        if (mSoftApCapability != null) {
+            return mSoftApCapability.areFeaturesSupported(
+                    SoftApCapability.SOFTAP_FEATURE_WPA3_SAE);
+        }
+        if (mWifiHotspotRepository != null && mWifiHotspotRepository.isWpa3SaeSupported()) {
+            return true;
+        }
+        if (mWifiHotspotRepository != null && mWifiHotspotRepository.hasSoftApCapability()) {
+            return false;
+        }
+        return isForce6GhzHotspotEnabled()
+                || (mWifiManager != null && mWifiManager.isWpa3SaeSupported());
+    }
+
+    private static boolean isRestrictedSecurityTypeFor6Ghz(int securityType) {
+        return securityType == SoftApConfiguration.SECURITY_TYPE_OPEN
+                || securityType == SoftApConfiguration.SECURITY_TYPE_WPA2_PSK
+                || securityType == SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION
+                || securityType == SoftApConfiguration.SECURITY_TYPE_WPA3_OWE_TRANSITION;
     }
 
     private String getBandLabel(int band) {

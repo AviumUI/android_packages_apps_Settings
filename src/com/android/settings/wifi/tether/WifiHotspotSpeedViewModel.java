@@ -72,7 +72,6 @@ public class WifiHotspotSpeedViewModel extends AndroidViewModel {
         mWifiHotspotRepository.getSpeedType().observeForever(mSpeedTypeObserver);
         mWifiHotspotRepository.setAutoRefresh(true);
 
-        // The visibility of the 6 GHz speed option will not change on a Pixel device.
         mSpeedInfo6g.mIsVisible = mWifiHotspotRepository.is6GHzBandSupported();
     }
 
@@ -84,10 +83,12 @@ public class WifiHotspotSpeedViewModel extends AndroidViewModel {
     }
 
     protected void on6gAvailableChanged(Boolean available) {
-        Log.d(TAG, "on6gAvailableChanged(), available:" + available);
-        mSpeedInfo6g.mIsEnabled = available;
+        boolean isAvailable = Boolean.TRUE.equals(available);
+        Log.d(TAG, "on6gAvailableChanged(), available:" + isAvailable);
+        mSpeedInfo6g.mIsVisible = isAvailable || mWifiHotspotRepository.is6GHzBandSupported();
+        mSpeedInfo6g.mIsEnabled = isAvailable;
         mSpeedInfo6g.mSummary = getApplication()
-                .getString(available ? RES_SPEED_6G_SUMMARY : RES_SUMMARY_UNAVAILABLE);
+                .getString(isAvailable ? RES_SPEED_6G_SUMMARY : RES_SUMMARY_UNAVAILABLE);
         updateSpeedInfoMapData();
     }
 
