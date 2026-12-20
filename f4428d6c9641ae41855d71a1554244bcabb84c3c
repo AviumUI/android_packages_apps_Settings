@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "edca6ebe_b973595e",
+        "filename": "src/org/avium/settings/aboutphone/AviumMaintainerCardController.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 94,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-20T10:38:16Z",
+      "side": 1,
+      "message": "正则字符串误写为单反斜杠 \"\\s+\"（原代码为 \"\\\\s+\"）。在 Java 15+ 中 \\s 会被解析为单个空格转义符（等同 \" +\" 而非正则空白 \\s+），且在 AOSP Settings 编译时会触发 ErrorProne 的 MisleadingEscapedSpace 错误导致编译失败，请修改为 line.trim().split(\"\\\\s+\")。",
+      "revId": "f4428d6c9641ae41855d71a1554244bcabb84c3c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
