@@ -20,15 +20,19 @@ import android.content.Context;
 import android.net.wifi.SoftApCapability;
 import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.WifiManager;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 
 import com.android.settings.R;
+import com.android.settings.overlay.FeatureFactory;
+import com.android.settings.wifi.repository.WifiHotspotRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Controller for choosing the preferred Wi-Fi version used by Soft AP.
@@ -39,8 +43,9 @@ public class WifiTetherWifiVersionPreferenceController extends WifiTetherBasePre
     public static final String PREF_KEY = "wifi_tether_wifi_version";
 
     private int mWifiVersion = WifiTetherSettingsStore.WIFI_VERSION_AUTO;
-    private boolean mIsIeee80211axSupported = true;
-    private boolean mIsIeee80211beSupported = true;
+    private boolean mHasCapability = false;
+    private boolean mIsIeee80211axSupported = false;
+    private boolean mIsIeee80211beSupported = false;
 
     public WifiTetherWifiVersionPreferenceController(Context context,
             OnTetherConfigUpdateListener listener) {
@@ -73,7 +78,12 @@ public class WifiTetherWifiVersionPreferenceController extends WifiTetherBasePre
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
-        mWifiVersion = Integer.parseInt((String) newValue);
+        int wifiVersion = Integer.parseInt((String) newValue);
+        if (!isVersionSupported(wifiVersion)) {
+            updateDisplay();
+            return false;
+        }
+        mWifiVersion = wifiVersion;
         WifiTetherSettingsStore.setWifiVersion(mContext, mWifiVersion);
         updateSummary((ListPreference) preference);
         if (mListener != null) {
@@ -84,12 +94,19 @@ public class WifiTetherWifiVersionPreferenceController extends WifiTetherBasePre
 
     @Override
     public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
+        updateCapability(softApCapability);
+        if (mWifiManager != null) {
+            mWifiManager.unregisterSoftApCallback(this);
+        }
+    }
+
+    void updateCapability(@NonNull SoftApCapability softApCapability) {
+        mHasCapability = true;
         mIsIeee80211axSupported = softApCapability.areFeaturesSupported(
                 SoftApCapability.SOFTAP_FEATURE_IEEE80211_AX);
         mIsIeee80211beSupported = softApCapability.areFeaturesSupported(
                 SoftApCapability.SOFTAP_FEATURE_IEEE80211_BE);
         updateDisplay();
-        mWifiManager.unregisterSoftApCallback(this);
     }
 
     /**
@@ -105,16 +122,57 @@ public class WifiTetherWifiVersionPreferenceController extends WifiTetherBasePre
                 builder.setIeee80211beEnabled(false);
                 break;
             case WifiTetherSettingsStore.WIFI_VERSION_WIFI6:
-                builder.setIeee80211axEnabled(true);
+                builder.setIeee80211axEnabled(mIsIeee80211axSupported);
                 builder.setIeee80211beEnabled(false);
                 break;
             case WifiTetherSettingsStore.WIFI_VERSION_WIFI7:
+                builder.setIeee80211axEnabled(mIsIeee80211axSupported || mIsIeee80211beSupported);
+                if (mIsIeee80211beSupported) {
+                    builder.setIeee80211beEnabled(true);
+                    upgradeSecurityForWifi7IfNeeded(builder);
+                } else {
+                    builder.setIeee80211beEnabled(false);
+                }
+                break;
             case WifiTetherSettingsStore.WIFI_VERSION_AUTO:
             default:
-                builder.setIeee80211axEnabled(true);
-                builder.setIeee80211beEnabled(true);
+                if (mHasCapability) {
+                    builder.setIeee80211axEnabled(mIsIeee80211axSupported);
+                }
+                builder.setIeee80211beEnabled(mIsIeee80211beSupported);
                 break;
         }
+    }
+
+    private void upgradeSecurityForWifi7IfNeeded(SoftApConfiguration.Builder builder) {
+        SoftApConfiguration config = null;
+        try {
+            config = builder.build();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            if (mWifiManager != null) {
+                config = mWifiManager.getSoftApConfiguration();
+            }
+        }
+        if (config == null) {
+            return;
+        }
+        int securityType = config.getSecurityType();
+        if (securityType != SoftApConfiguration.SECURITY_TYPE_OPEN
+                && securityType != SoftApConfiguration.SECURITY_TYPE_WPA2_PSK) {
+            return;
+        }
+        String passphrase = config.getPassphrase();
+        if (TextUtils.isEmpty(passphrase) || passphrase.length() < 8) {
+            WifiHotspotRepository repository = FeatureFactory.getFeatureFactory()
+                    .getWifiFeatureProvider().getWifiHotspotRepository();
+            passphrase = repository != null ? repository.generatePassword() : null;
+            if (TextUtils.isEmpty(passphrase) || passphrase.length() < 8) {
+                String uuid = UUID.randomUUID().toString();
+                passphrase = uuid.substring(0, 8) + uuid.substring(9, 13);
+            }
+        }
+        builder.setPassphrase(passphrase,
+                SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION);
     }
 
     private void updateEntries(ListPreference preference) {

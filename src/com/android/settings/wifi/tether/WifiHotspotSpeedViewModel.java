@@ -83,16 +83,18 @@ public class WifiHotspotSpeedViewModel extends AndroidViewModel {
     }
 
     protected void on6gAvailableChanged(Boolean available) {
-        Log.d(TAG, "on6gAvailableChanged(), available:" + available);
-        mSpeedInfo6g.mIsEnabled = available;
+        boolean isAvailable = Boolean.TRUE.equals(available);
+        Log.d(TAG, "on6gAvailableChanged(), available:" + isAvailable);
+        mSpeedInfo6g.mIsEnabled = isAvailable;
         mSpeedInfo6g.mSummary = getApplication()
-                .getString(available ? RES_SPEED_6G_SUMMARY : RES_SUMMARY_UNAVAILABLE);
+                .getString(isAvailable ? RES_SPEED_6G_SUMMARY : RES_SUMMARY_UNAVAILABLE);
 
         boolean showDualBand = mWifiHotspotRepository.isDualBand()
-                && available;
+                && isAvailable;
         log("on6gAvailableChanged(), showDualBand:" + showDualBand);
         mSpeedInfo2g6g.mIsVisible = showDualBand;
-        mSpeedInfo6g.mIsVisible = !showDualBand && mWifiHotspotRepository.is6GHzBandSupported();
+        mSpeedInfo6g.mIsVisible = !showDualBand
+                && (isAvailable || mWifiHotspotRepository.is6GHzBandSupported());
         updateSpeedInfoMapData();
     }
 

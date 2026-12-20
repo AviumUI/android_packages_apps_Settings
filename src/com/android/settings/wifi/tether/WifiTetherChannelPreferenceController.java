@@ -113,9 +113,15 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
 
     @Override
     public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
+        updateCapability(softApCapability);
+        if (mWifiManager != null) {
+            mWifiManager.unregisterSoftApCallback(this);
+        }
+    }
+
+    void updateCapability(@NonNull SoftApCapability softApCapability) {
         mSoftApCapability = softApCapability;
         updateDisplay();
-        mWifiManager.unregisterSoftApCallback(this);
     }
 
     public void setRequire5g160Mhz(boolean require5g160Mhz) {
@@ -357,7 +363,7 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
 
     private void updateSummary(Preference preference) {
         if (mRequire5g160Mhz && !WifiTether160MhzPreferenceController.has5g160MhzChannels(
-                mWifiManager)) {
+                mWifiManager, mSoftApCapability)) {
             preference.setSummary(R.string.wifi_tether_5g_160mhz_unavailable);
             return;
         }

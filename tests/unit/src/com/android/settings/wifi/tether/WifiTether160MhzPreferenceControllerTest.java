@@ -55,4 +55,33 @@ public class WifiTether160MhzPreferenceControllerTest {
 
         assertThat(WifiTether160MhzPreferenceController.is5g160MhzEnabled(config)).isFalse();
     }
+
+    @Test
+    public void isConfigCompatibleWith5g160Mhz_validatesBandAndChannelRanges() {
+        SoftApConfiguration band2g = new SoftApConfiguration.Builder()
+                .setBand(SoftApConfiguration.BAND_2GHZ).build();
+        SoftApConfiguration band6g = new SoftApConfiguration.Builder()
+                .setBand(SoftApConfiguration.BAND_6GHZ).build();
+        SoftApConfiguration ch149 = new SoftApConfiguration.Builder()
+                .setChannel(149, SoftApConfiguration.BAND_5GHZ).build();
+        SoftApConfiguration ch36 = new SoftApConfiguration.Builder()
+                .setChannel(36, SoftApConfiguration.BAND_5GHZ).build();
+        SoftApConfiguration ch100 = new SoftApConfiguration.Builder()
+                .setChannel(100, SoftApConfiguration.BAND_5GHZ).build();
+        SoftApConfiguration band5gAuto = new SoftApConfiguration.Builder()
+                .setBand(SoftApConfiguration.BAND_5GHZ).build();
+
+        assertThat(WifiTether160MhzPreferenceController
+                .isConfigCompatibleWith5g160Mhz(band2g)).isFalse();
+        assertThat(WifiTether160MhzPreferenceController
+                .isConfigCompatibleWith5g160Mhz(band6g)).isFalse();
+        assertThat(WifiTether160MhzPreferenceController
+                .isConfigCompatibleWith5g160Mhz(ch149)).isFalse();
+        assertThat(WifiTether160MhzPreferenceController
+                .isConfigCompatibleWith5g160Mhz(ch36)).isTrue();
+        assertThat(WifiTether160MhzPreferenceController
+                .isConfigCompatibleWith5g160Mhz(ch100)).isTrue();
+        assertThat(WifiTether160MhzPreferenceController
+                .isConfigCompatibleWith5g160Mhz(band5gAuto)).isTrue();
+    }
 }
