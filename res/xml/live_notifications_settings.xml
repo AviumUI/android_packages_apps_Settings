@@ -32,7 +32,19 @@
         android:selectable="false"
         app:lottie_rawRes="@raw/lottie_live_notifications"
         app:lottie_cacheComposition="false"
-        settings:dynamicColor="true" />
+        settings:dynamicColor="true"
+        settings:controller="com.android.settings.notification.LiveNotificationsIllustrationPreferenceController" />
+
+    <PreferenceCategory
+        android:key="live_notifications_switch_category">
+
+        <com.android.settingslib.widget.MainSwitchPreference
+            android:key="live_notifications_island_main_switch"
+            android:persistent="false"
+            android:title="@string/live_notifications_island_switch_title"
+            settings:controller="com.android.settings.notification.LiveNotificationsMainSwitchPreferenceController" />
+
+    </PreferenceCategory>
 
     <PreferenceCategory
         android:key="live_notifications_features_category">
@@ -44,5 +56,11 @@
             settings:controller="com.android.settings.notification.LiveLyricsEntryPreferenceController" />
 
     </PreferenceCategory>
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="live_notifications_island_footer"
+        android:title="@string/live_notifications_island_footer"
+        android:selectable="false"
+        settings:searchable="false" />
 
 </PreferenceScreen>
