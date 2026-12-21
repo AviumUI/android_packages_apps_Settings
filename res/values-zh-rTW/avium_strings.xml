@@ -83,4 +83,15 @@
     <string name="avium_clipboard_policy_allow_foreground">僅在使用時允許</string>
     <string name="avium_clipboard_policy_allow_temporary">僅限這段時間</string>
     <string name="avium_clipboard_policy_deny_always">一律拒絕</string>
+
+    <!-- Live notifications & status bar lyrics -->
+    <string name="live_notifications_island_switch_title">啟用即時通知島</string>
+    <string name="live_notifications_island_footer">關閉後，即時通知將恢復為系統預設的狀態列樣式。</string>
+    <string name="live_notifications_summary_long">在螢幕頂部即時膠囊中顯示外送、計時與音樂等進行中的活動</string>
+    <string name="live_lyrics_title">狀態列歌詞</string>
+    <string name="live_lyrics_summary_long">播放音樂時，在狀態列即時捲動顯示目前歌詞</string>
+    <string name="live_lyrics_switch_title">啟用狀態列歌詞</string>
+    <string name="live_lyrics_summary_on">已開啟</string>
+    <string name="live_lyrics_summary_off">已關閉</string>
+    <string name="live_lyrics_adapted_apps_title">已適配的應用程式</string>
 </resources>

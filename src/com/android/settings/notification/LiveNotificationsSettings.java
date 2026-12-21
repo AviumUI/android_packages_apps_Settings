@@ -23,7 +23,7 @@ import com.android.settings.dashboard.DashboardFragment;
 import com.android.settings.search.BaseSearchIndexProvider;
 import com.android.settingslib.search.SearchIndexable;
 
-/** Settings page for managing Live Notifications (placeholder). */
+/** Settings page for managing Live Notifications and Dynamic Island preferences. */
 @SearchIndexable
 public class LiveNotificationsSettings extends DashboardFragment {
 

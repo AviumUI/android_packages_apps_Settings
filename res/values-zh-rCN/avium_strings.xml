@@ -86,6 +86,8 @@
     <string name="avium_clipboard_policy_deny_always">始终拒绝</string>
 
     <!-- Live notifications & status bar lyrics -->
+    <string name="live_notifications_island_switch_title">启用实时通知岛</string>
+    <string name="live_notifications_island_footer">关闭后，实时通知将恢复为系统默认的状态栏样式。</string>
     <string name="live_notifications_summary_long">在屏幕顶部实时胶囊中展示外卖、计时与音乐等进行中的活动</string>
     <string name="live_lyrics_title">状态栏歌词</string>
     <string name="live_lyrics_summary_long">播放音乐时，在状态栏实时滚动显示当前歌词</string>

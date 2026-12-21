@@ -86,6 +86,8 @@
     <string name="avium_clipboard_policy_deny_always">Always deny</string>
 
     <!-- Live notifications & status bar lyrics -->
+    <string name="live_notifications_island_switch_title">Use live notification island</string>
+    <string name="live_notifications_island_footer">When turned off, ongoing activities fall back to the default Android status bar notifications.</string>
     <string name="live_notifications_summary_long">Track ongoing activities like deliveries, timers, and music in real time at the top of your screen</string>
     <string name="live_lyrics_title">Status bar lyrics</string>
     <string name="live_lyrics_summary_long">Show live scrolling lyrics in the status bar while music is playing</string>
