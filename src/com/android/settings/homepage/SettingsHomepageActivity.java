@@ -423,13 +423,17 @@ public class SettingsHomepageActivity extends FragmentActivity implements
                     // Apply the insets paddings to the view.
                     v.setPadding(insets.left, 0, insets.right, insets.bottom);
 
-                    // reset the top padding of search bar container to original top padding
-                    // plus insets top.
-                    View container = findViewById(R.id.app_bar_container);
-                    final int top_padding = getResources().getDimensionPixelSize(
-                            R.dimen.search_bar_container_top_padding);
-                    container.setPadding(container.getPaddingLeft(), top_padding + insets.top,
-                            container.getPaddingRight(), container.getPaddingBottom());
+                    // Apply top system bar inset to the root CoordinatorLayout so the collapsing
+                    // homepage headline clips cleanly below the status bar while the search bar
+                    // pins directly underneath it.
+                    View rootContainer = findViewById(R.id.settings_homepage_container);
+                    if (rootContainer != null) {
+                        rootContainer.setPadding(
+                                rootContainer.getPaddingLeft(),
+                                insets.top,
+                                rootContainer.getPaddingRight(),
+                                rootContainer.getPaddingBottom());
+                    }
 
                     // Return CONSUMED if you don't want the window insets to keep being
                     // passed down to descendant views.
@@ -465,9 +469,16 @@ public class SettingsHomepageActivity extends FragmentActivity implements
 
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
 
-        // Update content background.
+        // Update content and app bar backgrounds uniformly.
         findViewById(android.R.id.content).setBackgroundColor(color);
-        //Update search bar background
+        View rootContainer = findViewById(R.id.settings_homepage_container);
+        if (rootContainer != null) {
+            rootContainer.setBackgroundColor(color);
+        }
+        View titleContainer = findViewById(R.id.homepage_title_container);
+        if (titleContainer != null) {
+            titleContainer.setBackgroundColor(color);
+        }
         findViewById(R.id.app_bar_container).setBackgroundColor(color);
     }
 

@@ -39,7 +39,8 @@
             android:id="@+id/wallpaper_scrim"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#4D000000"
+            android:alpha="0.62"
+            android:background="@color/settingslib_materialColorPrimaryContainer"
             android:importantForAccessibility="no" />
 
         <LinearLayout
@@ -67,7 +68,8 @@
                 android:adjustViewBounds="true"
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter"
-                android:src="@drawable/avium_settings_aboutphone_text" />
+                android:src="@drawable/avium_settings_aboutphone_text"
+                android:tint="@color/settingslib_materialColorOnPrimaryContainer" />
 
         </LinearLayout>
     </FrameLayout>

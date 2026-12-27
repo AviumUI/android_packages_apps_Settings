@@ -15,27 +15,20 @@
      limitations under the License.
 -->
 <resources>
-    <!-- Avium custom text styles -->
-    <style name="AviumInfoLabel">
-        <item name="android:textSize">12sp</item>
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
-        <item name="android:fontFamily">sans-serif</item> 
-        <item name="android:textStyle">normal</item>
+    <!-- Avium About Phone expressive typography styles -->
+    <style name="AviumInfoLabel" parent="@style/TextAppearance.SettingsLib.BodySmall">
+        <item name="android:textColor">@color/settingslib_materialColorOnSurfaceVariant</item>
     </style>
 
-    <style name="AviumInfoValue">
-        <item name="android:textSize">18sp</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textStyle">normal</item>
-    </style>
-    <style name="AviumMaintainerTitle">
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    <style name="AviumInfoValue" parent="@style/TextAppearance.SettingsLib.TitleMedium.Emphasized">
+        <item name="android:textColor">@color/settingslib_materialColorOnSurface</item>
     </style>
 
-    <style name="AviumMaintainerValue">
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    <style name="AviumMaintainerTitle" parent="@style/TextAppearance.SettingsLib.PreferenceTitle">
+        <item name="android:textColor">@color/settingslib_materialColorOnSurface</item>
+    </style>
+
+    <style name="AviumMaintainerValue" parent="@style/TextAppearance.SettingsLib.PreferenceSummary">
+        <item name="android:textColor">@color/settingslib_materialColorOnSurfaceVariant</item>
     </style>
 </resources>

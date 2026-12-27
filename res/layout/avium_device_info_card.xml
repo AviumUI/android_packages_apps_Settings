@@ -23,14 +23,13 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-medium"
-        android:paddingStart="4dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="4dp"
+        android:paddingStart="8dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="8dp"
         android:paddingBottom="8dp"
         android:text="@string/avium_device_info_title"
-        android:textColor="@color/settingslib_materialColorPrimary"
-        android:textSize="14sp" />
+        android:textAppearance="@style/TextAppearance.CategoryTitle.SettingsLib"
+        android:textColor="@color/settingslib_materialColorPrimary" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -52,18 +51,18 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    style="@style/AviumInfoLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/avium_phone_model" />
+                    android:text="@string/avium_phone_model"
+                    android:textAppearance="@style/AviumInfoLabel" />
                 <TextView
                     android:id="@+id/device_model_value"
-                    style="@style/AviumInfoValue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
-                    android:maxLines="2" />
+                    android:maxLines="2"
+                    android:textAppearance="@style/AviumInfoValue" />
             </LinearLayout>
         </LinearLayout>
 
@@ -78,18 +77,18 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    style="@style/AviumInfoLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/avium_processor" />
+                    android:text="@string/avium_processor"
+                    android:textAppearance="@style/AviumInfoLabel" />
                 <TextView
                     android:id="@+id/processor_value"
-                    style="@style/AviumInfoValue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
-                    android:maxLines="2" />
+                    android:maxLines="2"
+                    android:textAppearance="@style/AviumInfoValue" />
             </LinearLayout>
         </LinearLayout>
 
@@ -104,18 +103,18 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    style="@style/AviumInfoLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/avium_system_version" />
+                    android:text="@string/avium_system_version"
+                    android:textAppearance="@style/AviumInfoLabel" />
                 <TextView
                     android:id="@+id/system_version_value"
-                    style="@style/AviumInfoValue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
-                    android:maxLines="2" />
+                    android:maxLines="2"
+                    android:textAppearance="@style/AviumInfoValue" />
             </LinearLayout>
         </LinearLayout>
 
@@ -132,18 +131,18 @@
                 android:orientation="vertical"
                 android:paddingEnd="12dp">
                 <TextView
-                    style="@style/AviumInfoLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/avium_storage" />
+                    android:text="@string/avium_storage"
+                    android:textAppearance="@style/AviumInfoLabel" />
                 <TextView
                     android:id="@+id/storage_value"
-                    style="@style/AviumInfoValue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
-                    android:maxLines="1" />
+                    android:maxLines="1"
+                    android:textAppearance="@style/AviumInfoValue" />
             </LinearLayout>
 
             <LinearLayout
@@ -152,18 +151,18 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    style="@style/AviumInfoLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/avium_ram" />
+                    android:text="@string/avium_ram"
+                    android:textAppearance="@style/AviumInfoLabel" />
                 <TextView
                     android:id="@+id/ram_value"
-                    style="@style/AviumInfoValue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
-                    android:maxLines="1" />
+                    android:maxLines="1"
+                    android:textAppearance="@style/AviumInfoValue" />
             </LinearLayout>
         </LinearLayout>
 
@@ -180,18 +179,18 @@
                 android:orientation="vertical"
                 android:paddingEnd="12dp">
                 <TextView
-                    style="@style/AviumInfoLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/avium_android_version" />
+                    android:text="@string/avium_android_version"
+                    android:textAppearance="@style/AviumInfoLabel" />
                 <TextView
                     android:id="@+id/android_version_value"
-                    style="@style/AviumInfoValue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
-                    android:maxLines="1" />
+                    android:maxLines="1"
+                    android:textAppearance="@style/AviumInfoValue" />
             </LinearLayout>
 
             <LinearLayout
@@ -200,18 +199,18 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    style="@style/AviumInfoLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/avium_screen_resolution" />
+                    android:text="@string/avium_screen_resolution"
+                    android:textAppearance="@style/AviumInfoLabel" />
                 <TextView
                     android:id="@+id/screen_resolution_value"
-                    style="@style/AviumInfoValue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
-                    android:maxLines="1" />
+                    android:maxLines="1"
+                    android:textAppearance="@style/AviumInfoValue" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
