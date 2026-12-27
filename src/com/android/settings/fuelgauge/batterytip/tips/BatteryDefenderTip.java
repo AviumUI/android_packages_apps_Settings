@@ -22,6 +22,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Parcel;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.core.app.ActivityCompat;
@@ -91,7 +92,9 @@ public class BatteryDefenderTip extends BatteryTip {
         }
 
         cardPreference.setSelectable(false);
-        if (getHelpResource() != 0) {
+        final int helpResource = getHelpResource();
+        final String helpUrl = helpResource != 0 ? context.getString(helpResource) : "";
+        if (!TextUtils.isEmpty(helpUrl)) {
             cardPreference.setNegativeButtonText(
                     Utils.createAccessibleSequence(
                             context.getString(R.string.learn_more),
@@ -102,13 +105,15 @@ public class BatteryDefenderTip extends BatteryTip {
                         var helpIntent =
                                 HelpUtils.getHelpIntent(
                                         context,
-                                        context.getString(getHelpResource()),
+                                        helpUrl,
                                         /* backupContext= */ "");
-                        ActivityCompat.startActivityForResult(
-                                (Activity) preference.getContext(),
-                                helpIntent,
-                                /* requestCode= */ 0,
-                                /* options= */ null);
+                        if (helpIntent != null) {
+                            ActivityCompat.startActivityForResult(
+                                    (Activity) preference.getContext(),
+                                    helpIntent,
+                                    /* requestCode= */ 0,
+                                    /* options= */ null);
+                        }
                     });
             cardPreference.setNegativeButtonVisible(true);
         }
