@@ -129,7 +129,11 @@
     <color name="setup_compat_footer_primary_button_bg_color">@*android:color/system_primary_dark</color>
     <color name="setup_compat_footer_primary_button_text_color">@*android:color/system_on_primary_dark</color>
 
-    <!-- Avium card background color -->
-    <color name="avium_card_background_color">#303030</color>
+
+    <!-- Face enrollment dynamic colors -->
+    <color name="face_enroll_progress">@android:color/system_primary_dark</color>
+    <color name="face_enroll_success">@android:color/system_tertiary_dark</color>
+    <color name="face_enroll_warning">@android:color/system_secondary_dark</color>
+    <color name="face_enroll_error">@android:color/system_error_dark</color>
 </resources>
 

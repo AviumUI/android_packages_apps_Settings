@@ -21,14 +21,17 @@
     xmlns:settings="http://schemas.android.com/apk/res-auto"
     android:title="@string/wifi_tether_usage_details_title">
 
-    <Preference
-        android:key="wifi_tether_usage_device_identity"
-        android:selectable="false"/>
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="wifi_tether_usage_header_category">
+        <Preference
+            android:key="wifi_tether_usage_device_identity"
+            android:selectable="false" />
 
-    <Preference
-        android:key="wifi_tether_usage_time_range"
-        android:title="@string/wifi_tether_usage_details_time_range"
-        android:summary="@string/wifi_tether_usage_details_last_24_hours"/>
+        <Preference
+            android:key="wifi_tether_usage_time_range"
+            android:title="@string/wifi_tether_usage_details_time_range"
+            android:summary="@string/wifi_tether_usage_details_last_24_hours" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <PreferenceCategory
         android:key="wifi_tether_usage_summary_category"

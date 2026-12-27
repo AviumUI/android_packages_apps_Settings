@@ -134,10 +134,10 @@
     <color name="face_anim_particle_color_3">#ff4caf50</color> <!-- Material Green 500 -->
     <color name="face_anim_particle_color_4">#fffdd835</color> <!-- Material Yellow 600 -->
     <color name="face_anim_particle_error">#ff9e9e9e</color> <!-- Material Gray 500 -->
-    <color name="face_enroll_progress">#5c6bc0</color>
-    <color name="face_enroll_success">#4caf50</color>
-    <color name="face_enroll_warning">#ff9800</color>
-    <color name="face_enroll_error">#f44336</color>
+    <color name="face_enroll_progress">@android:color/system_primary_light</color>
+    <color name="face_enroll_success">@android:color/system_tertiary_light</color>
+    <color name="face_enroll_warning">@android:color/system_secondary_light</color>
+    <color name="face_enroll_error">@android:color/system_error_light</color>
 
     <!-- Face and fingerprint enrollment -->
     <color name="biometric_enroll_intro_color_bar">#1e8e3e</color>
@@ -342,6 +342,4 @@
     <color name="setup_compat_footer_primary_button_bg_color">@*android:color/system_primary_light</color>
     <color name="setup_compat_footer_primary_button_text_color">@*android:color/system_on_primary_light</color>
 
-    <!-- Avium card background color -->
-    <color name="avium_card_background_color">#FFFFFFFF</color>
 </resources>

@@ -290,7 +290,7 @@
                   android:launchMode="singleTask"
                   android:taskAffinity=""
                   android:excludeFromRecents="true"
-                  android:theme="@*android:style/Theme.DeviceDefault.Dialog.Alert.DayNight"/>
+                  android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive"/>
 
         <activity android:name=".SubSettings"
                   android:exported="false"
@@ -758,7 +758,7 @@
                   android:excludeFromRecents="true"
                   android:exported="true"
                   android:permission="android.permission.NETWORK_STACK"
-                  android:theme="@*android:style/Theme.DeviceDefault.Dialog.Alert.DayNight">
+                  android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive">
             <!-- TODO: Consider removing below two intent filters.
                  It seems like below two intent filters can be removed because when the notification
                  is clicked, this activity will be launched anyway. -->
@@ -3966,7 +3966,7 @@
                   android:excludeFromRecents="true"
                   android:permission="android.permission.BLUETOOTH_CONNECT"
                   android:exported="true"
-                  android:theme="@*android:style/Theme.DeviceDefault.Dialog.Alert.DayNight">
+                  android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive">
             <intent-filter android:priority="1">
                 <action android:name="android.bluetooth.device.action.CONNECTION_ACCESS_REQUEST" />
                 <action android:name="android.bluetooth.device.action.CONNECTION_ACCESS_CANCEL" />
@@ -3985,7 +3985,7 @@
 
         <activity android:name="ActivityPicker"
                 android:label="@string/activity_picker_label"
-                android:theme="@*android:style/Theme.DeviceDefault.Dialog.Alert.DayNight"
+                android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive"
                 android:exported="true"
                 android:finishOnCloseSystemDialogs="true">
             <intent-filter android:priority="1">
@@ -4026,7 +4026,7 @@
         <!-- Standard picker for widgets -->
         <activity android:name="AppWidgetPickActivity"
                 android:label="@string/widget_picker_title"
-                android:theme="@*android:style/Theme.DeviceDefault.Dialog.Alert.DayNight"
+                android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive"
                 android:exported="true"
                 android:finishOnCloseSystemDialogs="true">
             <intent-filter android:priority="1">
@@ -4036,7 +4036,7 @@
         </activity>
 
         <activity android:name="AllowBindAppWidgetActivity"
-                android:theme="@*android:style/Theme.DeviceDefault.Dialog.Alert.DayNight"
+                android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive"
                 android:finishOnCloseSystemDialogs="true"
                 android:exported="true"
                 android:excludeFromRecents="true">
@@ -4364,7 +4364,7 @@
                   android:label="@string/nfc_payment_set_default_label"
                   android:excludeFromRecents="true"
                   android:exported="true"
-                  android:theme="@android:style/Theme.DeviceDefault.Light.Dialog.Alert">
+                  android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive">
             <intent-filter android:priority="1">
                 <action android:name="android.nfc.cardemulation.action.ACTION_CHANGE_DEFAULT" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -4837,7 +4837,7 @@
         <!-- Confirmation dialog for enabling notification access from CompanionDeviceManager -->
         <activity android:name=".notification.NotificationAccessConfirmationActivity"
                   android:taskAffinity=".notification.NotificationAccessConfirmationActivity"
-                  android:theme="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
+                  android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive" />
 
         <receiver android:name="com.android.settingslib.bluetooth.BluetoothDiscoverableTimeoutReceiver"
             android:exported="true">
@@ -4904,7 +4904,7 @@
 
         <activity
             android:name=".wifi.RequestToggleWiFiActivity"
-            android:theme="@android:style/Theme.DeviceDefault.Light.Dialog.Alert"
+            android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive"
             android:excludeFromRecents="true"
             android:exported="true"
             android:permission="android.permission.CHANGE_WIFI_STATE">
@@ -5422,8 +5422,7 @@
         <activity-alias android:name=".WebViewImplementation"
                   android:targetActivity="Settings$WebViewAppPickerActivity"
                   android:exported="true"
-                  android:excludeFromRecents="true"
-                  android:theme="@*android:style/Theme.DeviceDefault.Light.Dialog.Alert">
+                  android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.settings.WEBVIEW_SETTINGS" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -5998,10 +5997,10 @@
         </activity>
 
         <activity android:name=".homepage.contextualcards.ContextualCardFeedbackDialog"
-                  android:theme="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
+                  android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive" />
 
         <activity android:name=".homepage.contextualcards.FaceReEnrollDialog"
-                  android:theme="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
+                  android:theme="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive" />
 
         <activity
             android:name="Settings$WifiCallingDisclaimerActivity"

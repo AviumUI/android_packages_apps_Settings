@@ -17,6 +17,8 @@
 package com.android.settings.datausage
 
 import android.app.DatePickerDialog
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.NetworkTemplate
 import android.os.Bundle
 import android.text.format.DateUtils
@@ -25,18 +27,24 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.AdapterView
 import android.widget.Spinner
 import androidx.annotation.OpenForTesting
+import androidx.core.util.Pair as AndroidXPair
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.LifecycleOwner
 import com.android.settings.R
 import com.android.settings.core.SubSettingLauncher
 import com.android.settings.datausage.CycleAdapter.SpinnerInterface
 import com.android.settings.datausage.lib.NetworkUsageData
 import com.android.settingslib.spa.framework.util.collectLatestWithLifecycle
+import com.google.android.material.datepicker.MaterialDatePicker
 import java.util.Calendar
+import java.util.TimeZone
 import kotlinx.coroutines.flow.Flow
 
 @OpenForTesting
 open class DataUsageListHeaderController(
-    header: View,
+    private val header: View,
     template: NetworkTemplate,
     sourceMetricsCategory: Int,
     viewLifecycleOwner: LifecycleOwner,
@@ -201,20 +209,29 @@ open class DataUsageListHeaderController(
         val initialTime = customDateItem?.start
             ?: lastSelectedUsageItem?.start
             ?: dayStart(System.currentTimeMillis())
-        showDatePickerDialog(context.getText(R.string.data_usage_select_date_title), initialTime) {
-            startTime ->
-            val endTime = addDays(startTime, 1)
-            val selectedItem = CycleAdapter.CycleItem(
-                context.getString(
-                    R.string.data_usage_custom_date_template,
-                    formatDate(startTime),
-                ),
-                startTime,
-                endTime,
-                CycleAdapter.CycleItem.TYPE_USAGE,
-            )
-            customDateItem = selectedItem
-            updateCycleData(selectedItem)
+        val title = context.getText(R.string.data_usage_select_date_title)
+        val fm = findFragmentManager()
+        if (fm != null && !fm.isStateSaved) {
+            var handled = false
+            val picker = MaterialDatePicker.Builder.datePicker()
+                .setTheme(R.style.Theme_Settings_MaterialDatePicker_Expressive)
+                .setTitleText(title)
+                .setSelection(localMillisToUtcPickerMillis(initialTime))
+                .build()
+            picker.addOnPositiveButtonClickListener { utcMillis ->
+                handled = true
+                applyCustomDate(utcPickerMillisToLocalDayStart(utcMillis))
+            }
+            picker.addOnDismissListener {
+                if (!handled) {
+                    restoreLastSelectedUsageItem()
+                }
+            }
+            picker.show(fm, TAG_DATE_PICKER)
+            return
+        }
+        showLegacyDatePickerDialog(title, initialTime) { startTime ->
+            applyCustomDate(startTime)
         }
     }
 
@@ -222,35 +239,83 @@ open class DataUsageListHeaderController(
         val initialStartTime = customRangeItem?.start
             ?: lastSelectedUsageItem?.start
             ?: dayStart(System.currentTimeMillis())
-        showDatePickerDialog(
+        val initialEndTime = customRangeItem?.end?.let { it - 1 }
+            ?: lastSelectedUsageItem?.end?.let { it - 1 }
+            ?: initialStartTime
+        val fm = findFragmentManager()
+        if (fm != null && !fm.isStateSaved) {
+            var handled = false
+            val startUtc = localMillisToUtcPickerMillis(initialStartTime)
+            val endUtc = localMillisToUtcPickerMillis(maxOf(initialStartTime, initialEndTime))
+            val picker = MaterialDatePicker.Builder.dateRangePicker()
+                .setTheme(R.style.Theme_Settings_MaterialDateRangePicker_Expressive)
+                .setTitleText(context.getText(R.string.data_usage_select_range))
+                .setSelection(AndroidXPair.create(startUtc, endUtc))
+                .build()
+            picker.addOnPositiveButtonClickListener { range ->
+                val first = range.first
+                val second = range.second
+                if (first != null && second != null) {
+                    handled = true
+                    applyCustomRange(
+                        utcPickerMillisToLocalDayStart(first),
+                        utcPickerMillisToLocalDayStart(second),
+                    )
+                }
+            }
+            picker.addOnDismissListener {
+                if (!handled) {
+                    restoreLastSelectedUsageItem()
+                }
+            }
+            picker.show(fm, TAG_RANGE_PICKER)
+            return
+        }
+        showLegacyDatePickerDialog(
             context.getText(R.string.data_usage_select_range_start_title),
             initialStartTime,
         ) { startTime ->
-            val initialEndTime = customRangeItem?.end?.let { it - 1 }
-                ?: lastSelectedUsageItem?.end?.let { it - 1 }
-                ?: startTime
-            showDatePickerDialog(
+            showLegacyDatePickerDialog(
                 context.getText(R.string.data_usage_select_range_end_title),
                 initialEndTime,
             ) { endTime ->
-                val lower = minOf(startTime, endTime)
-                val upper = addDays(maxOf(startTime, endTime), 1)
-                val selectedItem = CycleAdapter.CycleItem(
-                    context.getString(
-                        R.string.data_usage_custom_range_template,
-                        formatDateRange(lower, upper),
-                    ),
-                    lower,
-                    upper,
-                    CycleAdapter.CycleItem.TYPE_USAGE,
-                )
-                customRangeItem = selectedItem
-                updateCycleData(selectedItem)
+                applyCustomRange(startTime, endTime)
             }
         }
     }
 
-    private fun showDatePickerDialog(
+    private fun applyCustomDate(startTime: Long) {
+        val endTime = addDays(startTime, 1)
+        val selectedItem = CycleAdapter.CycleItem(
+            context.getString(
+                R.string.data_usage_custom_date_template,
+                formatDate(startTime),
+            ),
+            startTime,
+            endTime,
+            CycleAdapter.CycleItem.TYPE_USAGE,
+        )
+        customDateItem = selectedItem
+        updateCycleData(selectedItem)
+    }
+
+    private fun applyCustomRange(startTime: Long, endTime: Long) {
+        val lower = minOf(startTime, endTime)
+        val upper = addDays(maxOf(startTime, endTime), 1)
+        val selectedItem = CycleAdapter.CycleItem(
+            context.getString(
+                R.string.data_usage_custom_range_template,
+                formatDateRange(lower, upper),
+            ),
+            lower,
+            upper,
+            CycleAdapter.CycleItem.TYPE_USAGE,
+        )
+        customRangeItem = selectedItem
+        updateCycleData(selectedItem)
+    }
+
+    private fun showLegacyDatePickerDialog(
         title: CharSequence,
         initialTime: Long,
         onDateSelected: (Long) -> Unit,
@@ -275,6 +340,46 @@ open class DataUsageListHeaderController(
             }
             show()
         }
+    }
+
+    private fun findFragmentManager(): FragmentManager? {
+        val hostFragment = runCatching { FragmentManager.findFragment<Fragment>(header) }.getOrNull()
+        if (hostFragment != null && hostFragment.isAdded) {
+            return hostFragment.childFragmentManager
+        }
+        var current: Context? = context
+        while (current is ContextWrapper) {
+            if (current is FragmentActivity) {
+                return if (!current.isFinishing && !current.isDestroyed) {
+                    current.supportFragmentManager
+                } else {
+                    null
+                }
+            }
+            current = current.baseContext
+        }
+        return null
+    }
+
+    private fun localMillisToUtcPickerMillis(localTimeMillis: Long): Long {
+        val localCal = Calendar.getInstance().apply { timeInMillis = localTimeMillis }
+        return Calendar.getInstance(UTC_TIME_ZONE).apply {
+            clear()
+            set(
+                localCal.get(Calendar.YEAR),
+                localCal.get(Calendar.MONTH),
+                localCal.get(Calendar.DAY_OF_MONTH),
+            )
+        }.timeInMillis
+    }
+
+    private fun utcPickerMillisToLocalDayStart(utcMillis: Long): Long {
+        val utcCal = Calendar.getInstance(UTC_TIME_ZONE).apply { timeInMillis = utcMillis }
+        return dayStart(
+            utcCal.get(Calendar.YEAR),
+            utcCal.get(Calendar.MONTH),
+            utcCal.get(Calendar.DAY_OF_MONTH),
+        )
     }
 
     private fun restoreLastSelectedUsageItem() {
@@ -313,6 +418,9 @@ open class DataUsageListHeaderController(
 
     private companion object {
         const val DEFAULT_RANGE_DAYS = 30L
+        const val TAG_DATE_PICKER = "data_usage_date_picker"
+        const val TAG_RANGE_PICKER = "data_usage_range_picker"
+        val UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
 
         val DATE_FORMAT = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or
             DateUtils.FORMAT_ABBREV_MONTH

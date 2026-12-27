@@ -16,7 +16,6 @@
 
 package com.android.settings.wifi.tether;
 
-import android.app.DatePickerDialog;
 import android.app.settings.SettingsEnums;
 import android.app.usage.NetworkStats;
 import android.content.Context;
@@ -39,6 +38,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.util.Pair;
+import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 
@@ -48,6 +49,8 @@ import com.android.settings.dashboard.DashboardFragment;
 import com.android.settings.wifi.tether.WifiTetherClientRepository.ClientRecord;
 import com.android.settings.wifi.tether.WifiTetherClientRepository.UsageBytes;
 import com.android.settingslib.utils.ThreadUtils;
+
+import com.google.android.material.datepicker.MaterialDatePicker;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -61,6 +64,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 
 /** Shows tethering usage by time range and by tethered endpoint. */
 public class WifiTetherUsageDetailsSettings extends DashboardFragment {
@@ -312,54 +316,93 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
     }
 
     private void showDatePicker() {
-        showDatePickerDialog(
-                getText(R.string.data_usage_select_date_title),
-                dayStart(mStartTimeMillis > 0L ? mStartTimeMillis : System.currentTimeMillis()),
-                startTime -> {
-                    mRollingLast24Hours = false;
-                    mStartTimeMillis = startTime;
-                    mEndTimeMillis = addDays(startTime, 1);
-                    mRangeLabel = getString(
-                            R.string.data_usage_custom_date_template, formatDate(startTime));
-                    updateRangeSummary();
-                    refreshUsage();
-                });
+        if (!isAdded()) {
+            return;
+        }
+        FragmentManager fragmentManager = getChildFragmentManager();
+        if (fragmentManager.isStateSaved()) {
+            return;
+        }
+        long initialTime =
+                dayStart(mStartTimeMillis > 0L ? mStartTimeMillis : System.currentTimeMillis());
+        MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
+                .setTheme(R.style.Theme_Settings_MaterialDatePicker_Expressive)
+                .setTitleText(getText(R.string.data_usage_select_date_title))
+                .setSelection(localMillisToUtcPickerMillis(initialTime))
+                .build();
+        picker.addOnPositiveButtonClickListener(utcMillis -> {
+            if (!isAdded()) {
+                return;
+            }
+            long startTime = utcPickerMillisToLocalDayStart(utcMillis);
+            mRollingLast24Hours = false;
+            mStartTimeMillis = startTime;
+            mEndTimeMillis = addDays(startTime, 1);
+            mRangeLabel = getString(
+                    R.string.data_usage_custom_date_template, formatDate(startTime));
+            updateRangeSummary();
+            refreshUsage();
+        });
+        picker.show(fragmentManager, "wifi_tether_date_picker");
     }
 
     private void showRangePicker() {
-        showDatePickerDialog(
-                getText(R.string.data_usage_select_range_start_title),
-                dayStart(mStartTimeMillis > 0L ? mStartTimeMillis : System.currentTimeMillis()),
-                startTime -> showDatePickerDialog(
-                        getText(R.string.data_usage_select_range_end_title),
-                        mEndTimeMillis > mStartTimeMillis ? mEndTimeMillis - 1 : startTime,
-                        endTime -> {
-                            mRollingLast24Hours = false;
-                            long lower = Math.min(startTime, endTime);
-                            long upper = addDays(Math.max(startTime, endTime), 1);
-                            mStartTimeMillis = lower;
-                            mEndTimeMillis = upper;
-                            mRangeLabel = getString(
-                                    R.string.data_usage_custom_range_template,
-                                    formatDateRange(lower, upper));
-                            updateRangeSummary();
-                            refreshUsage();
-                        }));
+        if (!isAdded()) {
+            return;
+        }
+        FragmentManager fragmentManager = getChildFragmentManager();
+        if (fragmentManager.isStateSaved()) {
+            return;
+        }
+        long initialStart =
+                dayStart(mStartTimeMillis > 0L ? mStartTimeMillis : System.currentTimeMillis());
+        long initialEnd = mEndTimeMillis > mStartTimeMillis ? mEndTimeMillis - 1 : initialStart;
+        long startUtc = localMillisToUtcPickerMillis(initialStart);
+        long endUtc = localMillisToUtcPickerMillis(Math.max(initialStart, initialEnd));
+        MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder.dateRangePicker()
+                .setTheme(R.style.Theme_Settings_MaterialDateRangePicker_Expressive)
+                .setTitleText(getText(R.string.data_usage_select_range))
+                .setSelection(Pair.create(startUtc, endUtc))
+                .build();
+        picker.addOnPositiveButtonClickListener(range -> {
+            if (!isAdded() || range == null || range.first == null || range.second == null) {
+                return;
+            }
+            long startTime = utcPickerMillisToLocalDayStart(range.first);
+            long endTime = utcPickerMillisToLocalDayStart(range.second);
+            mRollingLast24Hours = false;
+            long lower = Math.min(startTime, endTime);
+            long upper = addDays(Math.max(startTime, endTime), 1);
+            mStartTimeMillis = lower;
+            mEndTimeMillis = upper;
+            mRangeLabel = getString(
+                    R.string.data_usage_custom_range_template,
+                    formatDateRange(lower, upper));
+            updateRangeSummary();
+            refreshUsage();
+        });
+        picker.show(fragmentManager, "wifi_tether_range_picker");
     }
 
-    private void showDatePickerDialog(
-            CharSequence title, long initialTime, DateSelectedListener listener) {
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTimeInMillis(initialTime);
-        DatePickerDialog dialog = new DatePickerDialog(
-                requireContext(),
-                (view, year, month, dayOfMonth) ->
-                        listener.onDateSelected(dayStart(year, month, dayOfMonth)),
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH));
-        dialog.setTitle(title);
-        dialog.show();
+    private long localMillisToUtcPickerMillis(long localTimeMillis) {
+        Calendar localCal = Calendar.getInstance();
+        localCal.setTimeInMillis(localTimeMillis);
+        Calendar utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utcCal.clear();
+        utcCal.set(
+                localCal.get(Calendar.YEAR),
+                localCal.get(Calendar.MONTH),
+                localCal.get(Calendar.DAY_OF_MONTH));
+        return utcCal.getTimeInMillis();
+    }
+
+    private long utcPickerMillisToLocalDayStart(long utcMillis) {
+        Calendar utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utcCal.setTimeInMillis(utcMillis);
+        return dayStart(
+                utcCal.get(Calendar.YEAR),
+                utcCal.get(Calendar.MONTH),
+                utcCal.get(Calendar.DAY_OF_MONTH));
     }
 
     private void refreshUsage() {
@@ -983,10 +1026,6 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
     private String formatDateRange(long startTimeMillis, long endTimeMillis) {
         return DateUtils.formatDateRange(
                 requireContext(), startTimeMillis, endTimeMillis - 1, DATE_FORMAT);
-    }
-
-    private interface DateSelectedListener {
-        void onDateSelected(long startTimeMillis);
     }
 
     private static final class DeviceUsage {

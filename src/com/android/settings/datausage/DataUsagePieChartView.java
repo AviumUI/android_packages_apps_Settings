@@ -18,17 +18,15 @@ package com.android.settings.datausage;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.View;
 
 import androidx.annotation.Nullable;
-
-import com.android.settings.Utils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,17 +35,18 @@ import java.util.List;
 /** Pie chart used by data usage pages to show selected range distribution. */
 public class DataUsagePieChartView extends View {
 
-    private static final int[] SLICE_COLORS = {
-            Color.rgb(25, 103, 210),
-            Color.rgb(15, 157, 88),
-            Color.rgb(251, 188, 4),
-            Color.rgb(234, 67, 53),
-            Color.rgb(155, 81, 224),
-            Color.rgb(0, 172, 193),
-            Color.rgb(255, 112, 67),
-            Color.rgb(92, 107, 192),
+    private static final int[] SLICE_COLOR_RES_IDS = {
+            com.android.settingslib.widget.theme.R.color.settingslib_materialColorPrimary,
+            com.android.settingslib.widget.theme.R.color.settingslib_materialColorTertiary,
+            com.android.settingslib.widget.theme.R.color.settingslib_materialColorSecondary,
+            com.android.settingslib.widget.theme.R.color.settingslib_materialColorPrimaryContainer,
+            com.android.settingslib.widget.theme.R.color.settingslib_materialColorTertiaryContainer,
+            com.android.settingslib.widget.theme.R.color.settingslib_materialColorSecondaryContainer,
+            com.android.settingslib.widget.theme.R.color.settingslib_materialColorError,
+            com.android.settingslib.widget.theme.R.color.settingslib_materialColorOutline,
     };
 
+    private final int[] mSliceColors;
     private final Paint mSlicePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mTrackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mHolePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -61,20 +60,30 @@ public class DataUsagePieChartView extends View {
 
     public DataUsagePieChartView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        int textColor = Utils.getColorAttrDefaultColor(context, android.R.attr.textColorPrimary);
-        int secondaryTextColor =
-                Utils.getColorAttrDefaultColor(context, android.R.attr.textColorSecondary);
-        int trackColor = Utils.getColorAttrDefaultColor(context, android.R.attr.colorControlNormal);
-        int backgroundColor = Utils.getColorAttrDefaultColor(context, android.R.attr.windowBackground);
+        mSliceColors = new int[SLICE_COLOR_RES_IDS.length];
+        for (int i = 0; i < SLICE_COLOR_RES_IDS.length; i++) {
+            mSliceColors[i] = context.getColor(SLICE_COLOR_RES_IDS[i]);
+        }
+
+        int textColor = context.getColor(
+                com.android.settingslib.widget.theme.R.color.settingslib_materialColorOnSurface);
+        int secondaryTextColor = context.getColor(
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_materialColorOnSurfaceVariant);
+        int trackColor = context.getColor(
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_materialColorSurfaceContainerHighest);
+        int holeColor = context.getColor(
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_materialColorSurfaceContainer);
 
         mTrackPaint.setStyle(Paint.Style.FILL);
         mTrackPaint.setColor(trackColor);
-        mTrackPaint.setAlpha(48);
         mHolePaint.setStyle(Paint.Style.FILL);
-        mHolePaint.setColor(backgroundColor);
+        mHolePaint.setColor(holeColor);
         mCenterTextPaint.setColor(textColor);
         mCenterTextPaint.setTextAlign(Paint.Align.CENTER);
-        mCenterTextPaint.setFakeBoldText(true);
+        mCenterTextPaint.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
         mCenterTextPaint.setTextSize(sp(22));
         mSubtitlePaint.setColor(secondaryTextColor);
         mSubtitlePaint.setTextAlign(Paint.Align.CENTER);
@@ -126,7 +135,7 @@ public class DataUsagePieChartView extends View {
                     continue;
                 }
                 float sweepAngle = (slice.value * 360f) / total;
-                mSlicePaint.setColor(SLICE_COLORS[i % SLICE_COLORS.length]);
+                mSlicePaint.setColor(mSliceColors[i % mSliceColors.length]);
                 canvas.drawArc(mPieBounds, startAngle, sweepAngle, true, mSlicePaint);
                 startAngle += sweepAngle;
             }

@@ -17,19 +17,25 @@ package org.avium.settings.display
 
 import android.app.TimePickerDialog
 import android.content.Context
+import android.content.ContextWrapper
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.widget.TimePicker
+import androidx.fragment.app.FragmentActivity
 import androidx.preference.Preference
+import com.android.settings.R
 import com.android.settingslib.metadata.PreferenceLifecycleContext
 import com.android.settingslib.metadata.PreferenceLifecycleProvider
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceSummaryProvider
 import com.android.settingslib.preference.PreferenceBinding
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import java.util.Calendar
+import java.util.Locale
 
 class AviumAodScheduleTimePreference(
     override val key: String,
@@ -97,17 +103,53 @@ class AviumAodScheduleTimePreference(
             }
         }
 
+        val initialHour = calendar.get(Calendar.HOUR_OF_DAY)
+        val initialMinute = calendar.get(Calendar.MINUTE)
+        val is24Hour = DateFormat.is24HourFormat(context)
+        val activity = findFragmentActivity(context)
+        if (activity != null && !activity.isFinishing && !activity.isDestroyed &&
+            !activity.supportFragmentManager.isStateSaved
+        ) {
+            val picker = MaterialTimePicker.Builder()
+                .setTheme(R.style.Theme_Settings_MaterialTimePicker_Expressive)
+                .setTimeFormat(if (is24Hour) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H)
+                .setHour(initialHour)
+                .setMinute(initialMinute)
+                .setTitleText(title)
+                .build()
+            picker.addOnPositiveButtonClickListener {
+                saveSelectedTime(context, picker.hour, picker.minute)
+            }
+            picker.show(activity.supportFragmentManager, "avium_aod_time_picker_$key")
+            return true
+        }
+
         TimePickerDialog(
             context,
             { _: TimePicker?, hourOfDay: Int, minute: Int ->
-                val time = String.format("%02d:%02d", hourOfDay, minute)
-                Settings.Secure.putString(context.contentResolver, settingKey, time)
-                lifecycleContext.notifyPreferenceChange(key)
+                saveSelectedTime(context, hourOfDay, minute)
             },
-            calendar.get(Calendar.HOUR_OF_DAY),
-            calendar.get(Calendar.MINUTE),
-            DateFormat.is24HourFormat(context)
+            initialHour,
+            initialMinute,
+            is24Hour
         ).show()
         return true
+    }
+
+    private fun saveSelectedTime(context: Context, hourOfDay: Int, minute: Int) {
+        val time = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+        Settings.Secure.putString(context.contentResolver, settingKey, time)
+        lifecycleContext.notifyPreferenceChange(key)
+    }
+
+    private fun findFragmentActivity(context: Context): FragmentActivity? {
+        var current: Context? = context
+        while (current is ContextWrapper) {
+            if (current is FragmentActivity) {
+                return current
+            }
+            current = current.baseContext
+        }
+        return null
     }
 }
