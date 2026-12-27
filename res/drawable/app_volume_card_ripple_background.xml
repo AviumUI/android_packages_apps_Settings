@@ -25,7 +25,7 @@
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="20dp" />
-            <solid android:color="@color/settingslib_materialColorSurfaceContainerHigh" />
+            <solid android:color="@color/settingslib_materialColorSurfaceBright" />
         </shape>
     </item>
 </ripple>

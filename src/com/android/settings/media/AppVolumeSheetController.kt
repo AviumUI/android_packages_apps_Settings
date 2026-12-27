@@ -34,8 +34,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.Window
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -168,7 +167,7 @@ class AppVolumeSheetController(
             .translationY(endOffset)
             .alpha(0f)
             .setDuration(ANIM_EXIT_DURATION_MS)
-            .setInterpolator(AccelerateInterpolator())
+            .setInterpolator(EXIT_INTERPOLATOR)
             .withEndAction {
                 onDismissComplete()
             }
@@ -252,7 +251,7 @@ class AppVolumeSheetController(
                         .translationY(0f)
                         .alpha(1f)
                         .setDuration(ANIM_ENTER_DURATION_MS)
-                        .setInterpolator(DecelerateInterpolator())
+                        .setInterpolator(ENTER_INTERPOLATOR)
                         .start()
                     return true
                 }
@@ -500,8 +499,10 @@ class AppVolumeSheetController(
         private const val TAG = "AppVolumeSheetCtrl"
         private const val REFRESH_DEBOUNCE_MS = 120L
         private const val MAX_LIST_HEIGHT_RATIO = 0.42f
-        private const val ANIM_ENTER_DURATION_MS = 220L
-        private const val ANIM_EXIT_DURATION_MS = 180L
+        private const val ANIM_ENTER_DURATION_MS = 350L
+        private const val ANIM_EXIT_DURATION_MS = 200L
+        private val ENTER_INTERPOLATOR = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+        private val EXIT_INTERPOLATOR = PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f)
         private const val SHEET_DEFAULT_SLIDE_DP = 320f
     }
 }

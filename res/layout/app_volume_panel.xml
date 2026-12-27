@@ -16,6 +16,7 @@
 -->
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/app_volume_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -42,7 +43,17 @@
         android:elevation="8dp"
         android:focusable="true"
         android:orientation="vertical"
-        android:paddingTop="24dp">
+        android:paddingTop="12dp">
+
+        <!-- Standard Material 3 Expressive BottomSheet drag handle -->
+        <View
+            android:id="@+id/app_volume_drag_handle"
+            android:layout_width="32dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/app_volume_drag_handle_bg"
+            android:importantForAccessibility="no" />
 
         <!-- Header -->
         <LinearLayout
@@ -67,7 +78,7 @@
                     android:maxLines="1"
                     android:text="@string/app_volume"
                     android:textAlignment="viewStart"
-                    android:textAppearance="@style/TextAppearance.SettingsLib.HeadlineSmall"
+                    android:textAppearance="@style/TextAppearance.SettingsLib.HeadlineSmall.Emphasized"
                     android:textColor="@color/settingslib_materialColorOnSurface" />
 
                 <TextView
@@ -83,35 +94,24 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <LinearLayout
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/app_volume_reset_button"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:background="@drawable/app_volume_reset_button_bg"
-                android:clickable="true"
                 android:contentDescription="@string/app_volume_reset_all_cd"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp"
-                android:visibility="gone">
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_app_volume_reset"
-                    android:tint="@color/settingslib_materialColorOnSurface" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/app_volume_reset_all"
-                    android:textAppearance="@style/TextAppearance.SettingsLib.LabelLarge"
-                    android:textColor="@color/settingslib_materialColorOnSurface" />
-            </LinearLayout>
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="16dp"
+                android:text="@string/app_volume_reset_all"
+                android:visibility="gone"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_app_volume_reset"
+                app:iconPadding="6dp"
+                app:iconSize="18dp" />
         </LinearLayout>
 
         <!-- SystemUI-style Open Slider List -->
@@ -242,7 +242,7 @@
                 android:layout_height="wrap_content"
                 android:clickable="false"
                 android:focusable="false"
-                android:theme="@style/Theme.Material3.DynamicColors.DayNight" />
+                android:theme="@style/Theme.Material3Expressive.DynamicColors.DayNight" />
         </LinearLayout>
 
         <!-- SystemUI-style Bottom Bar -->
@@ -257,38 +257,34 @@
             android:paddingTop="20dp"
             android:paddingBottom="20dp">
 
-            <TextView
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/app_volume_settings_button"
+                style="@style/Widget.Material3Expressive.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:background="@drawable/app_volume_button_outlined_bg"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
+                android:layout_height="wrap_content"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:minWidth="88dp"
-                android:paddingHorizontal="20dp"
+                android:minHeight="48dp"
                 android:text="@string/app_volume_sound_settings"
-                android:textAppearance="@style/TextAppearance.SettingsLib.LabelLarge"
-                android:textColor="@color/settingslib_materialColorPrimary" />
+                app:cornerRadius="24dp" />
 
             <Space
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <TextView
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/app_volume_done_button"
+                style="@style/Widget.Material3Expressive.Button"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:background="@drawable/app_volume_button_filled_bg"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
+                android:layout_height="wrap_content"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:minWidth="88dp"
-                android:paddingHorizontal="24dp"
+                android:minHeight="48dp"
                 android:text="@string/done"
-                android:textAppearance="@style/TextAppearance.SettingsLib.LabelLarge"
-                android:textColor="@color/settingslib_materialColorOnPrimary" />
+                app:cornerRadius="24dp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

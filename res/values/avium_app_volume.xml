@@ -27,7 +27,7 @@
     <dimen name="app_volume_slider_thumb_height">52dp</dimen>
     <dimen name="app_volume_slider_thumb_track_gap_size">6dp</dimen>
 
-    <style name="Theme.AppVolumePanel" parent="@style/Theme.Material3.DynamicColors.DayNight">
+    <style name="Theme.AppVolumePanel" parent="@style/Theme.Material3Expressive.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:windowNoTitle">true</item>
@@ -39,7 +39,9 @@
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
     <string-array name="app_volume_ui_style_values" translatable="false">
