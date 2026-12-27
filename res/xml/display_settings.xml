@@ -192,6 +192,13 @@
             android:summary="@string/display_white_balance_summary"
             settings:controller="com.android.settings.display.DisplayWhiteBalancePreferenceController"/>
 
+        <Preference
+            android:key="refresh_rate_settings"
+            android:title="@string/avium_refresh_rate_title"
+            android:fragment="org.avium.settings.display.RefreshRateSettings"
+            settings:keywords="@string/avium_keywords_refresh_rate"
+            settings:controller="org.avium.settings.display.RefreshRateEntryController"/>
+
         <SwitchPreferenceCompat
             android:key="peak_refresh_rate"
             android:title="@string/peak_refresh_rate_title"

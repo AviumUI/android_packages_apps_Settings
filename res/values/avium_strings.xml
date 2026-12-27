@@ -95,4 +95,21 @@
     <string name="live_lyrics_summary_on">On</string>
     <string name="live_lyrics_summary_off">Off</string>
     <string name="live_lyrics_adapted_apps_title">Adapted apps</string>
+
+    <!-- Display refresh rate -->
+    <string name="avium_refresh_rate_title">Refresh rate</string>
+    <string name="avium_keywords_refresh_rate">refresh rate, smooth display, hz, fps, dynamic, fixed</string>
+    <string name="avium_refresh_rate_hz_format"><xliff:g id="refresh_rate" example="120">%1$d</xliff:g> Hz</string>
+    <string name="avium_refresh_rate_summary_fixed">Fixed <xliff:g id="refresh_rate" example="120">%1$d</xliff:g> Hz</string>
+    <string name="avium_refresh_rate_summary_dynamic">Dynamic (<xliff:g id="min_rate" example="60">%1$d</xliff:g>–<xliff:g id="max_rate" example="120">%2$d</xliff:g> Hz)</string>
+    <string name="avium_refresh_rate_mode_category">Refresh rate mode</string>
+    <string name="avium_refresh_rate_mode_dynamic_title">Dynamic</string>
+    <string name="avium_refresh_rate_mode_dynamic_summary">Automatically adjusts refresh rate based on content to balance smoothness and battery life</string>
+    <string name="avium_refresh_rate_mode_fixed_title">Fixed</string>
+    <string name="avium_refresh_rate_mode_fixed_summary">Locks the display to a single refresh rate at all times</string>
+    <string name="avium_refresh_rate_range_category">Refresh rate range</string>
+    <string name="avium_refresh_rate_min_title">Minimum refresh rate</string>
+    <string name="avium_refresh_rate_peak_title">Maximum refresh rate</string>
+    <string name="avium_refresh_rate_fixed_category">Fixed refresh rate</string>
+    <string name="avium_refresh_rate_footer">Higher or fixed refresh rates make scrolling and animations smoother, but increase battery usage. Battery Saver may temporarily limit the refresh rate.</string>
 </resources>

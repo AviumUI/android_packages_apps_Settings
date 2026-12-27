@@ -252,6 +252,7 @@ import com.android.settings.wifi.tether.WifiTetherChannelSettings;
 import com.android.settings.wifi.tether.WifiTetherConnectedDevicesSettings;
 import com.android.settings.wifi.tether.WifiTetherSettings;
 import com.android.settings.wifi.tether.WifiTetherUsageDetailsSettings;
+import org.avium.settings.display.RefreshRateSettings;
 
 public class SettingsGateway {
 
@@ -494,6 +495,7 @@ public class SettingsGateway {
         StatusBarSettings.class.getName(),
         LiveNotificationsSettings.class.getName(),
         LiveLyricsSettings.class.getName(),
+        RefreshRateSettings.class.getName(),
     };
 
     public static final String[] SETTINGS_FOR_RESTRICTED = {

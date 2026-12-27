@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The AviumUI Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:key="avium_refresh_rate_settings_screen"
+    android:title="@string/avium_refresh_rate_title">
+
+    <PreferenceCategory
+        android:key="refresh_rate_mode_category"
+        android:title="@string/avium_refresh_rate_mode_category">
+
+        <com.android.settingslib.widget.SelectorWithWidgetPreference
+            android:key="refresh_rate_mode_dynamic"
+            android:title="@string/avium_refresh_rate_mode_dynamic_title"
+            android:summary="@string/avium_refresh_rate_mode_dynamic_summary"
+            android:persistent="false"
+            settings:searchable="false" />
+
+        <com.android.settingslib.widget.SelectorWithWidgetPreference
+            android:key="refresh_rate_mode_fixed"
+            android:title="@string/avium_refresh_rate_mode_fixed_title"
+            android:summary="@string/avium_refresh_rate_mode_fixed_summary"
+            android:persistent="false"
+            settings:searchable="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="refresh_rate_dynamic_category"
+        android:title="@string/avium_refresh_rate_range_category">
+
+        <ListPreference
+            android:key="refresh_rate_min"
+            android:title="@string/avium_refresh_rate_min_title"
+            android:dialogTitle="@string/avium_refresh_rate_min_title"
+            android:persistent="false"
+            settings:searchable="false" />
+
+        <ListPreference
+            android:key="refresh_rate_peak"
+            android:title="@string/avium_refresh_rate_peak_title"
+            android:dialogTitle="@string/avium_refresh_rate_peak_title"
+            android:persistent="false"
+            settings:searchable="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="refresh_rate_fixed_category"
+        android:title="@string/avium_refresh_rate_fixed_category" />
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="refresh_rate_footer"
+        android:title="@string/avium_refresh_rate_footer"
+        android:selectable="false"
+        settings:searchable="false" />
+</PreferenceScreen>

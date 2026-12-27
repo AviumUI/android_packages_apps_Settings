@@ -101,6 +101,9 @@ public class Settings extends SettingsActivity {
     public static class LiveLyricsSettingsActivity extends SettingsActivity {
         /* empty */
     }
+    public static class RefreshRateSettingsActivity extends SettingsActivity {
+        /* empty */
+    }
 
     public static class BluetoothSettingsActivity extends SettingsActivity {
         /* empty */

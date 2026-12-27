@@ -84,4 +84,21 @@
     <string name="live_lyrics_summary_on">已開啟</string>
     <string name="live_lyrics_summary_off">已關閉</string>
     <string name="live_lyrics_adapted_apps_title">已適配的應用程式</string>
+
+    <!-- Display refresh rate -->
+    <string name="avium_refresh_rate_title">螢幕更新率</string>
+    <string name="avium_keywords_refresh_rate">更新率, 螢幕更新率, 高刷, 赫茲, 動態, 固定</string>
+    <string name="avium_refresh_rate_hz_format"><xliff:g id="refresh_rate" example="120">%1$d</xliff:g> Hz</string>
+    <string name="avium_refresh_rate_summary_fixed">固定 <xliff:g id="refresh_rate" example="120">%1$d</xliff:g> Hz</string>
+    <string name="avium_refresh_rate_summary_dynamic">動態自適應 (<xliff:g id="min_rate" example="60">%1$d</xliff:g>–<xliff:g id="max_rate" example="120">%2$d</xliff:g> Hz)</string>
+    <string name="avium_refresh_rate_mode_category">更新率模式</string>
+    <string name="avium_refresh_rate_mode_dynamic_title">動態自適應</string>
+    <string name="avium_refresh_rate_mode_dynamic_summary">根據顯示內容自動調整更新率，兼顧流暢度與續航</string>
+    <string name="avium_refresh_rate_mode_fixed_title">固定更新率</string>
+    <string name="avium_refresh_rate_mode_fixed_summary">始終將螢幕鎖定在選定的單一更新率</string>
+    <string name="avium_refresh_rate_range_category">更新率範圍</string>
+    <string name="avium_refresh_rate_min_title">最低更新率</string>
+    <string name="avium_refresh_rate_peak_title">最高更新率</string>
+    <string name="avium_refresh_rate_fixed_category">固定更新率</string>
+    <string name="avium_refresh_rate_footer">更高或固定的更新率可讓滑動與動畫更流暢，但會增加電量消耗。開啟慳電模式時，系統可能會暫時限制更新率。</string>
 </resources>

@@ -1356,6 +1356,21 @@
                 android:value="true"/>
         </activity>
 
+        <activity android:name=".Settings$RefreshRateSettingsActivity"
+            android:label="@string/avium_refresh_rate_title"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.settings.REFRESH_RATE_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
+                android:value="org.avium.settings.display.RefreshRateSettings" />
+            <meta-data android:name="com.android.settings.HIGHLIGHT_MENU_KEY"
+                android:value="@string/menu_key_display" />
+            <meta-data android:name="com.android.settings.PRIMARY_PROFILE_CONTROLLED"
+                android:value="true" />
+        </activity>
+
         <activity android:name=".Settings$LiveNotificationsSettingsActivity"
             android:label="@string/live_notifications"
             android:exported="true">
