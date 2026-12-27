@@ -7,6 +7,10 @@ package org.avium.settings.loshalshim;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.text.TextUtils;
+
+import androidx.preference.Preference;
 
 import com.android.settings.core.BasePreferenceController;
 
@@ -21,6 +25,10 @@ public class LosHalShimEntryController extends BasePreferenceController {
 
     public LosHalShimEntryController(Context context, String key) {
         super(context, key);
+        if (key == null) {
+            mTargetClass = null;
+            return;
+        }
         switch (key) {
             case "los_livedisplay":
                 mTargetClass = APEX_UI_PKG + ".LiveDisplayActivity";
@@ -45,9 +53,27 @@ public class LosHalShimEntryController extends BasePreferenceController {
 
     @Override
     public int getAvailabilityStatus() {
-        if (mTargetClass == null) return UNSUPPORTED_ON_DEVICE;
-        Intent intent = new Intent().setClassName(APEX_UI_PKG, mTargetClass);
-        return mContext.getPackageManager().resolveActivity(intent, 0) != null
+        if (mTargetClass == null) {
+            return UNSUPPORTED_ON_DEVICE;
+        }
+        final PackageManager pm = mContext.getPackageManager();
+        if (pm == null) {
+            return UNSUPPORTED_ON_DEVICE;
+        }
+        final Intent intent = new Intent().setClassName(APEX_UI_PKG, mTargetClass);
+        return pm.resolveActivity(intent, 0) != null
                 ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
+    }
+
+    @Override
+    public boolean handlePreferenceTreeClick(Preference preference) {
+        if (preference == null || !TextUtils.equals(preference.getKey(), getPreferenceKey())) {
+            return false;
+        }
+        if (getAvailabilityStatus() != AVAILABLE) {
+            preference.setVisible(false);
+            return true;
+        }
+        return false;
     }
 }

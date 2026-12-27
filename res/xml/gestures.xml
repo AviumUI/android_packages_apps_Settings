@@ -23,6 +23,7 @@
 
     <Preference
         android:key="gesture_swipe_down_fingerprint_input_summary"
+        android:order="10"
         android:title="@string/fingerprint_swipe_for_notifications_title"
         android:fragment="com.android.settings.gestures.SwipeToNotificationSettings"
         settings:searchable="false"
@@ -30,6 +31,7 @@
 
     <Preference
         android:key="gesture_double_tap_power_input_summary"
+        android:order="20"
         android:title="@string/double_tap_power_title"
         android:fragment="com.android.settings.gestures.DoubleTapPowerSettings"
         settings:searchable="false"
@@ -37,6 +39,7 @@
 
     <Preference
         android:key="gesture_double_twist_input_summary"
+        android:order="30"
         android:title="@string/double_twist_for_camera_mode_title"
         android:fragment="com.android.settings.gestures.DoubleTwistGestureSettings"
         settings:searchable="false"
@@ -44,6 +47,7 @@
 
     <Preference
         android:key="gesture_system_navigation_input_summary"
+        android:order="40"
         android:title="@string/system_navigation_title"
         android:fragment="com.android.settings.gestures.SystemNavigationGestureSettings"
         settings:controller="com.android.settings.gestures.SystemNavigationPreferenceController"
@@ -51,6 +55,7 @@
 
     <Preference
         android:key="gesture_double_tap_screen_to_sleep_summary"
+        android:order="50"
         android:title="@string/double_tap_screen_to_sleep_title"
         android:fragment="com.android.settings.gestures.DoubleTapScreenToSleepSettings"
         settings:searchable="false"
@@ -58,12 +63,14 @@
 
     <Preference
         android:key="gesture_one_handed"
+        android:order="60"
         android:title="@string/one_handed_title"
         android:fragment="com.android.settings.gestures.OneHandedSettings"
         settings:controller="com.android.settings.gestures.OneHandedEnablePreferenceController" />
 
     <Preference
         android:key="gesture_tap_screen_input_summary"
+        android:order="70"
         android:title="@string/ambient_display_tap_screen_title"
         android:fragment="com.android.settings.gestures.TapScreenGestureSettings"
         settings:searchable="false"
@@ -71,38 +78,15 @@
 
     <Preference
         android:key="gesture_double_tap_screen_input_summary"
+        android:order="80"
         android:title="@string/ambient_display_title"
         android:fragment="com.android.settings.gestures.DoubleTapScreenSettings"
         settings:searchable="false"
         settings:controller="com.android.settings.gestures.DoubleTapScreenPreferenceController" />
 
     <Preference
-        android:key="gesture_pick_up_input_summary"
-        android:title="@string/ambient_display_pickup_title"
-        android:fragment="com.android.settings.gestures.PickupGestureSettings"
-        settings:searchable="false"
-        settings:controller="com.android.settings.gestures.PickupGesturePreferenceController" />
-
-    <Preference
-        android:key="gesture_power_menu_summary"
-        android:title="@string/power_menu_setting_name"
-        android:fragment="com.android.settings.gestures.PowerMenuSettings"
-        settings:controller="com.android.settings.gestures.PowerMenuPreferenceController" />
-
-    <Preference
-        android:key="swipe_to_screenshot_summary"
-        android:title="@string/swipe_to_screenshot_title"
-        android:fragment="com.android.settings.gestures.SwipeToScreenshotGestureSettings"
-        settings:controller="com.android.settings.gestures.SwipeToScreenshotPreferenceController" />
-
-    <com.android.settingslib.PrimarySwitchPreference
-        android:key="gesture_prevent_ringing_summary"
-        android:title="@string/gesture_prevent_ringing_screen_title"
-        android:fragment="com.android.settings.gestures.PreventRingingGestureSettings"
-        settings:controller="com.android.settings.gestures.PreventRingingParentPreferenceController" />
-
-    <Preference
         android:key="los_touchscreen_gestures"
+        android:order="90"
         android:title="@string/los_touch_gestures_title"
         android:summary="@string/los_touch_gestures_summary"
         settings:controller="org.avium.settings.loshalshim.LosHalShimEntryController">
@@ -111,4 +95,33 @@
             android:targetPackage="org.avium.loshalshim.settings"
             android:targetClass="org.avium.loshalshim.settings.TouchGesturesActivity" />
     </Preference>
+
+    <Preference
+        android:key="gesture_pick_up_input_summary"
+        android:order="100"
+        android:title="@string/ambient_display_pickup_title"
+        android:fragment="com.android.settings.gestures.PickupGestureSettings"
+        settings:searchable="false"
+        settings:controller="com.android.settings.gestures.PickupGesturePreferenceController" />
+
+    <Preference
+        android:key="gesture_power_menu_summary"
+        android:order="110"
+        android:title="@string/power_menu_setting_name"
+        android:fragment="com.android.settings.gestures.PowerMenuSettings"
+        settings:controller="com.android.settings.gestures.PowerMenuPreferenceController" />
+
+    <Preference
+        android:key="swipe_to_screenshot_summary"
+        android:order="120"
+        android:title="@string/swipe_to_screenshot_title"
+        android:fragment="com.android.settings.gestures.SwipeToScreenshotGestureSettings"
+        settings:controller="com.android.settings.gestures.SwipeToScreenshotPreferenceController" />
+
+    <com.android.settingslib.PrimarySwitchPreference
+        android:key="gesture_prevent_ringing_summary"
+        android:order="130"
+        android:title="@string/gesture_prevent_ringing_screen_title"
+        android:fragment="com.android.settings.gestures.PreventRingingGestureSettings"
+        settings:controller="com.android.settings.gestures.PreventRingingParentPreferenceController" />
 </PreferenceScreen>

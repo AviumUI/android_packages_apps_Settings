@@ -97,7 +97,17 @@
 
     <com.android.settingslib.widget.UntitledPreferenceCategory>
       <Preference
+          android:fragment="com.android.settings.connecteddevice.AdvancedConnectedDeviceDashboardFragment"
+          android:key="connection_preferences"
+          android:order="10"
+          android:summary="@string/summary_placeholder"
+          android:title="@string/connected_device_connections_title"
+          settings:allowDividerAbove="true"
+          settings:controller="com.android.settings.connecteddevice.AdvancedConnectedDeviceController" />
+
+      <Preference
           android:key="los_accessories"
+          android:order="20"
           android:title="@string/los_accessories_title"
           android:summary="@string/los_accessories_summary"
           settings:controller="org.avium.settings.loshalshim.LosHalShimEntryController">
@@ -106,13 +116,6 @@
               android:targetPackage="org.avium.loshalshim.settings"
               android:targetClass="org.avium.loshalshim.settings.AccessoriesActivity" />
       </Preference>
-      <Preference
-          android:fragment="com.android.settings.connecteddevice.AdvancedConnectedDeviceDashboardFragment"
-          android:key="connection_preferences"
-          android:summary="@string/summary_placeholder"
-          android:title="@string/connected_device_connections_title"
-          settings:allowDividerAbove="true"
-          settings:controller="com.android.settings.connecteddevice.AdvancedConnectedDeviceController" />
     </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <com.android.settingslib.widget.UntitledPreferenceCategory
