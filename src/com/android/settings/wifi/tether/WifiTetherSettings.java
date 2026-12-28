@@ -82,6 +82,8 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
     private static final String KEY_WIFI_TETHER_ADVANCED_SETTINGS_CATEGORY =
             "wifi_tether_advanced_settings_category";
     private static final long ONE_DAY_MILLIS = DateUtils.DAY_IN_MILLIS;
+    private static final long DEVICES_USAGE_REFRESH_INTERVAL_MS = 10_000L;
+    private static final long DEVICES_USAGE_REFRESH_DEBOUNCE_MS = 150L;
 
     @VisibleForTesting
     static final String KEY_WIFI_TETHER_NETWORK_NAME = "wifi_tether_network_name";
@@ -131,7 +133,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         @Override
         public void run() {
             updateDevicesUsageSummary();
-            mHandler.postDelayed(this, 10_000L);
+            mHandler.postDelayed(this, DEVICES_USAGE_REFRESH_INTERVAL_MS);
         }
     };
     private int mDevicesUsageRefreshGeneration;
@@ -206,6 +208,9 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
 
                 @Override
                 public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
+                    if (mMaxClientsPreferenceController != null) {
+                        mMaxClientsPreferenceController.updateCapability(softApCapability);
+                    }
                     if (m160MhzPreferenceController != null) {
                         m160MhzPreferenceController.updateCapability(softApCapability);
                     }
@@ -373,8 +378,6 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
             // Handle the initial state after register the receiver.
             updateDisplayWithNewConfig();
             WifiTetherDataLimitService.updateMonitoring(context);
-            mHandler.removeCallbacks(mDevicesUsageRefreshRunnable);
-            mHandler.post(mDevicesUsageRefreshRunnable);
         }
         mWifiTetherViewModel.refresh();
     }
@@ -556,8 +559,13 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         use(WifiTetherChannelPreferenceController.class).updateDisplay();
         use(WifiTetherDataLimitPreferenceController.class).updateDisplay();
         use(WifiTetherWifiVersionPreferenceController.class).updateDisplay();
-        updateDevicesUsageSummary();
+        scheduleDevicesUsageRefresh();
         updateHotspotDetailsSummary();
+    }
+
+    private void scheduleDevicesUsageRefresh() {
+        mHandler.removeCallbacks(mDevicesUsageRefreshRunnable);
+        mHandler.postDelayed(mDevicesUsageRefreshRunnable, DEVICES_USAGE_REFRESH_DEBOUNCE_MS);
     }
 
     private void updateDevicesUsageSummary() {

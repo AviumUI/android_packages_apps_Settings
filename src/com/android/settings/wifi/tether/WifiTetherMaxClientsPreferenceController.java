@@ -19,7 +19,6 @@ package com.android.settings.wifi.tether;
 import android.content.Context;
 import android.net.wifi.SoftApCapability;
 import android.net.wifi.SoftApConfiguration;
-import android.net.wifi.WifiManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
@@ -34,8 +33,7 @@ import java.util.List;
 /**
  * Controller for the maximum number of Wi-Fi hotspot clients.
  */
-public class WifiTetherMaxClientsPreferenceController extends WifiTetherBasePreferenceController
-        implements WifiManager.SoftApCallback {
+public class WifiTetherMaxClientsPreferenceController extends WifiTetherBasePreferenceController {
 
     public static final String PREF_KEY = "wifi_tether_max_clients";
 
@@ -49,9 +47,6 @@ public class WifiTetherMaxClientsPreferenceController extends WifiTetherBasePref
     public WifiTetherMaxClientsPreferenceController(Context context,
             OnTetherConfigUpdateListener listener) {
         super(context, listener);
-        if (mWifiManager != null) {
-            mWifiManager.registerSoftApCallback(context.getMainExecutor(), this);
-        }
     }
 
     @Override
@@ -85,8 +80,7 @@ public class WifiTetherMaxClientsPreferenceController extends WifiTetherBasePref
         return true;
     }
 
-    @Override
-    public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
+    void updateCapability(@NonNull SoftApCapability softApCapability) {
         mIsClientForceDisconnectSupported = softApCapability.areFeaturesSupported(
                 SoftApCapability.SOFTAP_FEATURE_CLIENT_FORCE_DISCONNECT);
         final int maxSupportedClients = softApCapability.getMaxSupportedClients();
@@ -94,7 +88,6 @@ public class WifiTetherMaxClientsPreferenceController extends WifiTetherBasePref
             mMaxSupportedClients = maxSupportedClients;
         }
         updateDisplay();
-        mWifiManager.unregisterSoftApCallback(this);
     }
 
     /**

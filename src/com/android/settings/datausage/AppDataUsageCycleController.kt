@@ -22,6 +22,7 @@ import android.text.format.DateUtils
 import android.util.Range
 import android.view.View
 import android.widget.AdapterView
+import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -133,6 +134,15 @@ class AppDataUsageCycleController(context: Context, preferenceKey: String) :
 
     override fun onViewCreated(viewLifecycleOwner: LifecycleOwner) {
         this.viewLifecycleOwner = viewLifecycleOwner
+        viewLifecycleOwner.lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) {
+                    if (this@AppDataUsageCycleController.viewLifecycleOwner === owner) {
+                        this@AppDataUsageCycleController.viewLifecycleOwner = null
+                    }
+                }
+            }
+        )
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 update()

@@ -19,7 +19,6 @@ package com.android.settings.wifi.tether;
 import android.content.Context;
 import android.net.wifi.SoftApCapability;
 import android.net.wifi.SoftApConfiguration;
-import android.net.wifi.WifiManager;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
@@ -37,8 +36,7 @@ import java.util.UUID;
 /**
  * Controller for choosing the preferred Wi-Fi version used by Soft AP.
  */
-public class WifiTetherWifiVersionPreferenceController extends WifiTetherBasePreferenceController
-        implements WifiManager.SoftApCallback {
+public class WifiTetherWifiVersionPreferenceController extends WifiTetherBasePreferenceController {
 
     public static final String PREF_KEY = "wifi_tether_wifi_version";
 
@@ -50,9 +48,6 @@ public class WifiTetherWifiVersionPreferenceController extends WifiTetherBasePre
     public WifiTetherWifiVersionPreferenceController(Context context,
             OnTetherConfigUpdateListener listener) {
         super(context, listener);
-        if (mWifiManager != null) {
-            mWifiManager.registerSoftApCallback(context.getMainExecutor(), this);
-        }
     }
 
     @Override
@@ -90,14 +85,6 @@ public class WifiTetherWifiVersionPreferenceController extends WifiTetherBasePre
             mListener.onTetherConfigUpdated(this);
         }
         return true;
-    }
-
-    @Override
-    public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
-        updateCapability(softApCapability);
-        if (mWifiManager != null) {
-            mWifiManager.unregisterSoftApCallback(this);
-        }
     }
 
     void updateCapability(@NonNull SoftApCapability softApCapability) {

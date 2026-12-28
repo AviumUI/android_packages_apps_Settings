@@ -44,6 +44,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.util.EnumMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -71,6 +72,7 @@ open class TetheringDataUsageDetailsController(context: Context, preferenceKey: 
     private var reportedTotalUsageBytes: Long? = null
     private var persistedClients: List<ClientRecord> = emptyList()
     private var usageQueryGeneration = 0
+    private var usageQueryJob: Job? = null
 
     private val tetheringCallback =
         object : TetheringManager.TetheringEventCallback {
@@ -115,6 +117,16 @@ open class TetheringDataUsageDetailsController(context: Context, preferenceKey: 
 
                 override fun onStop(owner: LifecycleOwner) {
                     unregisterCallback()
+                    usageQueryJob?.cancel()
+                    usageQueryJob = null
+                }
+
+                override fun onDestroy(owner: LifecycleOwner) {
+                    usageQueryJob?.cancel()
+                    usageQueryJob = null
+                    if (this@TetheringDataUsageDetailsController.viewLifecycleOwner === owner) {
+                        this@TetheringDataUsageDetailsController.viewLifecycleOwner = null
+                    }
                 }
             }
         )
@@ -220,6 +232,8 @@ open class TetheringDataUsageDetailsController(context: Context, preferenceKey: 
     }
 
     private fun refreshEndpointUsages() {
+        usageQueryJob?.cancel()
+        usageQueryJob = null
         usageQueryGeneration++
         val generation = usageQueryGeneration
         val repository = networkStatsRepository
@@ -238,7 +252,7 @@ open class TetheringDataUsageDetailsController(context: Context, preferenceKey: 
 
         val activeClients = tetheredClients.toList()
         val activeInterfaces = tetheredInterfaces.toSet()
-        owner.lifecycleScope.launch {
+        usageQueryJob = owner.lifecycleScope.launch {
             val range = data.range
             val result = withContext(Dispatchers.Default) {
                 clientRepository.recordClients(activeClients)

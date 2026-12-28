@@ -80,6 +80,8 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
     private static final String KEY_ACTIONS_CATEGORY = "wifi_tether_usage_actions_category";
     private static final String KEY_DEVICES_CATEGORY = "wifi_tether_usage_devices_category";
     private static final long ONE_DAY_MILLIS = DateUtils.DAY_IN_MILLIS;
+    private static final long PERIODIC_REFRESH_INTERVAL_MS = 10_000L;
+    private static final long REFRESH_DEBOUNCE_MS = 200L;
     private static final int DATE_FORMAT = DateUtils.FORMAT_SHOW_DATE
             | DateUtils.FORMAT_SHOW_YEAR
             | DateUtils.FORMAT_ABBREV_MONTH;
@@ -106,7 +108,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
         @Override
         public void run() {
             refreshUsage();
-            mRefreshHandler.postDelayed(this, 10_000L);
+            mRefreshHandler.postDelayed(this, PERIODIC_REFRESH_INTERVAL_MS);
         }
     };
     private String mRangeLabel;
@@ -120,15 +122,23 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
                 public void onConnectedClientsChanged(@NonNull List<WifiClient> clients) {
                     mConnectedWifiClients.clear();
                     mConnectedWifiClients.addAll(clients);
-                    refreshUsage();
+                    if (isResumed()) {
+                        scheduleRefreshUsage(REFRESH_DEBOUNCE_MS);
+                    }
                 }
 
                 @Override
                 public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
-                    mIsClientManagementSupported =
+                    boolean supported =
                             softApCapability.areFeaturesSupported(
                                     SoftApCapability.SOFTAP_FEATURE_CLIENT_FORCE_DISCONNECT);
-                    refreshUsage();
+                    if (supported == mIsClientManagementSupported) {
+                        return;
+                    }
+                    mIsClientManagementSupported = supported;
+                    if (isResumed()) {
+                        scheduleRefreshUsage(REFRESH_DEBOUNCE_MS);
+                    }
                 }
             };
 
@@ -138,7 +148,9 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
                 public void onClientsChanged(Collection<TetheredClient> clients) {
                     mTetheredClients.clear();
                     mTetheredClients.addAll(clients);
-                    refreshUsage();
+                    if (isResumed()) {
+                        scheduleRefreshUsage(REFRESH_DEBOUNCE_MS);
+                    }
                 }
             };
 
@@ -201,7 +213,6 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
                 return true;
             });
         }
-        refreshUsage();
     }
 
     @Override
@@ -209,6 +220,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
         super.onStart();
         registerWifiCallback();
         registerTetheringCallback();
+        WifiTetherDataLimitService.updateMonitoring(requireContext());
     }
 
     @Override
@@ -223,8 +235,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
     @Override
     public void onResume() {
         super.onResume();
-        mRefreshHandler.removeCallbacks(mPeriodicRefresh);
-        mRefreshHandler.post(mPeriodicRefresh);
+        scheduleRefreshUsage(REFRESH_DEBOUNCE_MS);
     }
 
     @Override
@@ -296,7 +307,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
     private void handleRangeChoice(RangeChoice choice) {
         if (choice.action == RangeChoice.ACTION_LAST_24_HOURS) {
             selectLast24Hours();
-            refreshUsage();
+            scheduleRefreshUsage(0L);
             return;
         }
         if (choice.action == RangeChoice.ACTION_PICK_DATE) {
@@ -312,7 +323,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
         mEndTimeMillis = choice.endTimeMillis;
         mRangeLabel = choice.label.toString();
         updateRangeSummary();
-        refreshUsage();
+        scheduleRefreshUsage(0L);
     }
 
     private void showDatePicker() {
@@ -341,7 +352,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
             mRangeLabel = getString(
                     R.string.data_usage_custom_date_template, formatDate(startTime));
             updateRangeSummary();
-            refreshUsage();
+            scheduleRefreshUsage(0L);
         });
         picker.show(fragmentManager, "wifi_tether_date_picker");
     }
@@ -379,7 +390,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
                     R.string.data_usage_custom_range_template,
                     formatDateRange(lower, upper));
             updateRangeSummary();
-            refreshUsage();
+            scheduleRefreshUsage(0L);
         });
         picker.show(fragmentManager, "wifi_tether_range_picker");
     }
@@ -405,6 +416,15 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
                 utcCal.get(Calendar.DAY_OF_MONTH));
     }
 
+    private void scheduleRefreshUsage(long delayMs) {
+        mRefreshHandler.removeCallbacks(mPeriodicRefresh);
+        if (delayMs <= 0L) {
+            mRefreshHandler.post(mPeriodicRefresh);
+        } else {
+            mRefreshHandler.postDelayed(mPeriodicRefresh, delayMs);
+        }
+    }
+
     private void refreshUsage() {
         if (mSummaryCategory == null || mDevicesCategory == null) {
             return;
@@ -418,12 +438,16 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
         final long startTime = mStartTimeMillis;
         final long endTime = mEndTimeMillis;
         final List<TetheredClient> tetheredClients = new ArrayList<>(mTetheredClients);
+        final List<WifiClient> wifiClients = new ArrayList<>(mConnectedWifiClients);
         ThreadUtils.postOnBackgroundThread(() -> {
             mClientRepository.recordClients(tetheredClients);
-            mClientRepository.refreshUsage();
+            mClientRepository.recordWifiClients(wifiClients);
+            mClientRepository.refreshUsage(true);
             List<ClientRecord> clients = mClientRepository.getClients();
+            // Reuse the snapshot just polled by refreshUsage(true) so total and per-tag
+            // buckets stay consistent without triggering a second NetworkStats poll.
             Map<Integer, UsageBytes> usageByTag =
-                    mClientRepository.queryTaggedUsage(startTime, endTime);
+                    mClientRepository.queryTaggedUsage(startTime, endTime, false);
             List<DeviceUsage> rows = buildDeviceRows(clients, usageByTag, tetheredClients);
             UsageBytes totalUsage = sumDeviceUsage(rows);
             ThreadUtils.postOnMainThread(() -> {
@@ -814,7 +838,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
                             .build();
             mWifiManager.setSoftApConfiguration(newConfig);
             mClientRepository.recordWifiClient(macAddress);
-            refreshUsage();
+            scheduleRefreshUsage(0L);
         } catch (IllegalArgumentException | SecurityException e) {
             Log.e(TAG, "Failed to update blocked client list", e);
         }
@@ -837,7 +861,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
                                 : R.string.wifi_tether_client_disconnect_failed,
                         Toast.LENGTH_SHORT)
                 .show();
-        refreshUsage();
+        scheduleRefreshUsage(0L);
     }
 
     private void registerWifiCallback() {

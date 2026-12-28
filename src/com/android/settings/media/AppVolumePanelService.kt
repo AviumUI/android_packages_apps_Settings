@@ -29,6 +29,7 @@ import android.hardware.display.DisplayManager
 import android.media.AudioManager
 import android.os.IBinder
 import android.provider.Settings
+import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Display
 import android.view.LayoutInflater
@@ -162,7 +163,14 @@ class AppVolumePanelService : Service() {
         // Attach before show() so edge-to-edge flags, adapter, and initial enter animation
         // state are configured before WindowManager adds the decor view.
         controller.attach()
-        overlayDialog.show()
+        try {
+            overlayDialog.show()
+        } catch (e: WindowManager.BadTokenException) {
+            Log.w(TAG, "Unable to show app volume overlay", e)
+            cleanupOverlay()
+            stopSelf()
+            return
+        }
         window.setLayout(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -214,6 +222,7 @@ class AppVolumePanelService : Service() {
     }
 
     companion object {
+        private const val TAG = "AppVolumePanelService"
         private const val DIM_AMOUNT = 0.36f
     }
 }

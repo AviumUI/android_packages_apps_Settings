@@ -40,8 +40,7 @@ import com.android.settings.R;
 import java.util.List;
 
 /** Controller for enabling 5 GHz 160 MHz hotspot operation. */
-public class WifiTether160MhzPreferenceController extends WifiTetherBasePreferenceController
-        implements WifiManager.SoftApCallback {
+public class WifiTether160MhzPreferenceController extends WifiTetherBasePreferenceController {
 
     private static final String TAG = "WifiTether160MhzPref";
     public static final String PREF_KEY = "wifi_tether_5g_160mhz";
@@ -52,13 +51,6 @@ public class WifiTether160MhzPreferenceController extends WifiTetherBasePreferen
     public WifiTether160MhzPreferenceController(Context context,
             OnTetherConfigUpdateListener listener) {
         super(context, listener);
-        if (mWifiManager != null) {
-            try {
-                mWifiManager.registerSoftApCallback(context.getMainExecutor(), this);
-            } catch (RuntimeException e) {
-                Log.d(TAG, "Unable to register SoftApCallback for 160 MHz capability", e);
-            }
-        }
     }
 
     @Override
@@ -108,14 +100,6 @@ public class WifiTether160MhzPreferenceController extends WifiTetherBasePreferen
             mListener.onTetherConfigUpdated(this);
         }
         return true;
-    }
-
-    @Override
-    public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
-        updateCapability(softApCapability);
-        if (mWifiManager != null) {
-            mWifiManager.unregisterSoftApCallback(this);
-        }
     }
 
     void updateCapability(@NonNull SoftApCapability softApCapability) {

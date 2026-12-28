@@ -207,10 +207,8 @@ public class WifiTetherConnectedDevicesSettings extends DashboardFragment {
         ThreadUtils.postOnBackgroundThread(
                 () -> {
                     mClientRepository.recordClients(tetheredClients);
-                    for (WifiClient client : wifiClients) {
-                        mClientRepository.recordWifiClient(client.getMacAddress());
-                    }
-                    mClientRepository.refreshUsage();
+                    mClientRepository.recordWifiClients(wifiClients);
+                    mClientRepository.refreshUsage(true);
                     List<WifiTetherClientRepository.ClientRecord> records =
                             mClientRepository.getClients();
                     long now = System.currentTimeMillis();
@@ -224,10 +222,11 @@ public class WifiTetherConnectedDevicesSettings extends DashboardFragment {
                     Map<Integer, WifiTetherClientRepository.UsageBytes> sessionUsageByTag =
                             sessionStart == WifiTetherSettingsStore.BASELINE_UNSET
                                     ? Collections.emptyMap()
-                                    : mClientRepository.queryTaggedUsage(sessionStart, now);
+                                    : mClientRepository.queryTaggedUsage(
+                                            sessionStart, now, false);
                     long recentUsage = sumUsage(
                             mClientRepository.queryTaggedUsage(
-                                    now - ONE_DAY_MILLIS, now).values());
+                                    now - ONE_DAY_MILLIS, now, false).values());
                     ThreadUtils.postOnMainThread(
                             () -> {
                                 if (!isAdded() || generation != mRefreshGeneration) {

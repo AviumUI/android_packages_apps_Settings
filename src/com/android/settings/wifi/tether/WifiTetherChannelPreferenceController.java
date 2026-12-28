@@ -24,7 +24,6 @@ import android.net.wifi.ScanResult;
 import android.net.wifi.SoftApCapability;
 import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.WifiAvailableChannel;
-import android.net.wifi.WifiManager;
 import android.net.wifi.WifiScanner;
 import android.util.Log;
 import android.util.SparseIntArray;
@@ -44,8 +43,7 @@ import java.util.Set;
 /**
  * Controller for selecting a fixed Wi-Fi hotspot channel.
  */
-public class WifiTetherChannelPreferenceController extends WifiTetherBasePreferenceController
-        implements WifiManager.SoftApCallback {
+public class WifiTetherChannelPreferenceController extends WifiTetherBasePreferenceController {
 
     private static final String TAG = "WifiTetherChannelPref";
     public static final String PREF_KEY = "wifi_tether_channel";
@@ -63,9 +61,6 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
     public WifiTetherChannelPreferenceController(Context context,
             OnTetherConfigUpdateListener listener) {
         super(context, listener);
-        if (mWifiManager != null) {
-            mWifiManager.registerSoftApCallback(context.getMainExecutor(), this);
-        }
     }
 
     @Override
@@ -109,14 +104,6 @@ public class WifiTetherChannelPreferenceController extends WifiTetherBasePrefere
             mListener.onTetherConfigUpdated(this);
         }
         return true;
-    }
-
-    @Override
-    public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
-        updateCapability(softApCapability);
-        if (mWifiManager != null) {
-            mWifiManager.unregisterSoftApCallback(this);
-        }
     }
 
     void updateCapability(@NonNull SoftApCapability softApCapability) {
