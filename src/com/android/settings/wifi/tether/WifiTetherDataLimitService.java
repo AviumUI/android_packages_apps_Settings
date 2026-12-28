@@ -25,18 +25,22 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.TetheredClient;
 import android.net.TetheringManager;
+import android.net.wifi.WifiClient;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.settings.R;
 
 import java.util.Collection;
+import java.util.List;
 
 /** Enforces the per-session shared data limit for Wi-Fi hotspot. */
 public class WifiTetherDataLimitService extends Service {
@@ -46,20 +50,37 @@ public class WifiTetherDataLimitService extends Service {
     static final int NOTIFICATION_ID = 1001;
     private static final String ACTION_UPDATE_MONITORING =
             "com.android.settings.wifi.tether.UPDATE_DATA_LIMIT_MONITORING";
-    private static final long CHECK_INTERVAL_MS = 10_000L;
+    private static final long LIMIT_CHECK_INTERVAL_MS = 15_000L;
+    private static final long IDLE_CHECK_INTERVAL_MS = 60_000L;
+    private static final long USAGE_REFRESH_INTERVAL_MS = 60_000L;
+    private static final long CLIENT_EVENT_REFRESH_MIN_INTERVAL_MS = 15_000L;
 
     private HandlerThread mHandlerThread;
     private Handler mWorkerHandler;
     private TetheringManager mTetheringManager;
+    private WifiManager mWifiManager;
     private WifiTetherClientRepository mClientRepository;
     private boolean mIsTetheringCallbackRegistered;
+    private boolean mIsWifiCallbackRegistered;
+    private long mLastUsageRefreshElapsedMs;
     private final Runnable mCheckLimitRunnable = this::checkLimit;
+    private final WifiManager.SoftApCallback mSoftApCallback =
+            new WifiManager.SoftApCallback() {
+                @Override
+                public void onConnectedClientsChanged(@NonNull List<WifiClient> clients) {
+                    mClientRepository.recordWifiClients(clients);
+                }
+            };
     private final TetheringManager.TetheringEventCallback mTetheringCallback =
             new TetheringManager.TetheringEventCallback() {
                 @Override
                 public void onClientsChanged(Collection<TetheredClient> clients) {
                     mClientRepository.recordClients(clients);
-                    mClientRepository.refreshUsage();
+                    long now = SystemClock.elapsedRealtime();
+                    if (now - mLastUsageRefreshElapsedMs >= CLIENT_EVENT_REFRESH_MIN_INTERVAL_MS) {
+                        mClientRepository.refreshUsage(true);
+                        mLastUsageRefreshElapsedMs = now;
+                    }
                 }
             };
 
@@ -80,8 +101,10 @@ public class WifiTetherDataLimitService extends Service {
         mHandlerThread.start();
         mWorkerHandler = new Handler(mHandlerThread.getLooper());
         mTetheringManager = getSystemService(TetheringManager.class);
+        mWifiManager = getSystemService(WifiManager.class);
         mClientRepository = WifiTetherClientRepository.getInstance(this);
         registerTetheringCallback();
+        registerWifiCallback();
     }
 
     @Override
@@ -93,6 +116,8 @@ public class WifiTetherDataLimitService extends Service {
             stopMonitoring();
             return START_NOT_STICKY;
         }
+        registerTetheringCallback();
+        registerWifiCallback();
         if (isHotspotActive()) {
             WifiTetherSettingsStore.ensureHotspotSessionStarted(this);
             if (WifiTetherSettingsStore.getSharedDataLimitBaselineBytes(this)
@@ -109,6 +134,7 @@ public class WifiTetherDataLimitService extends Service {
         if (mWorkerHandler != null) {
             mWorkerHandler.removeCallbacks(mCheckLimitRunnable);
         }
+        unregisterWifiCallback();
         unregisterTetheringCallback();
         if (mHandlerThread != null) {
             mHandlerThread.quitSafely();
@@ -128,11 +154,18 @@ public class WifiTetherDataLimitService extends Service {
             return;
         }
 
-        mClientRepository.refreshUsage();
+        long now = SystemClock.elapsedRealtime();
+        boolean polledThisCycle = false;
+        if (mLastUsageRefreshElapsedMs == 0L
+                || now - mLastUsageRefreshElapsedMs >= USAGE_REFRESH_INTERVAL_MS) {
+            mClientRepository.refreshUsage(true);
+            mLastUsageRefreshElapsedMs = now;
+            polledThisCycle = true;
+        }
         if (!isHotspotActive()) {
             WifiTetherSettingsStore.clearHotspotSession(this);
             cancelLimitNotification();
-            scheduleNextCheck(CHECK_INTERVAL_MS);
+            scheduleNextCheck(IDLE_CHECK_INTERVAL_MS);
             return;
         }
         WifiTetherSettingsStore.ensureHotspotSessionStarted(this);
@@ -140,17 +173,17 @@ public class WifiTetherDataLimitService extends Service {
         long limitBytes = WifiTetherSettingsStore.getSharedDataLimitBytes(this);
         if (limitBytes <= WifiTetherSettingsStore.DATA_LIMIT_DISABLED) {
             cancelLimitNotification();
-            scheduleNextCheck(CHECK_INTERVAL_MS);
+            scheduleNextCheck(IDLE_CHECK_INTERVAL_MS);
             return;
         }
-        long usedBytes = WifiTetherSettingsStore.getTetheringSessionBytes(this);
+        long usedBytes = WifiTetherSettingsStore.getTetheringSessionBytes(this, !polledThisCycle);
         if (usedBytes >= limitBytes
                 && !WifiTetherSettingsStore.isSharedDataLimitAcknowledged(this)) {
             Log.i(TAG, "Shared data limit reached: used=" + usedBytes + ", limit=" + limitBytes);
             showLimitReachedNotification(usedBytes, limitBytes);
         }
 
-        scheduleNextCheck(CHECK_INTERVAL_MS);
+        scheduleNextCheck(LIMIT_CHECK_INTERVAL_MS);
     }
 
     private boolean isHotspotActive() {
@@ -259,6 +292,31 @@ public class WifiTetherDataLimitService extends Service {
             Log.e(TAG, "Unable to unregister tethering callback", e);
         }
         mIsTetheringCallbackRegistered = false;
+    }
+
+    private void registerWifiCallback() {
+        if (mWifiManager == null || mIsWifiCallbackRegistered) {
+            return;
+        }
+        try {
+            mWifiManager.registerSoftApCallback(
+                    command -> mWorkerHandler.post(command), mSoftApCallback);
+            mIsWifiCallbackRegistered = true;
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Unable to register Soft AP callback", e);
+        }
+    }
+
+    private void unregisterWifiCallback() {
+        if (mWifiManager == null || !mIsWifiCallbackRegistered) {
+            return;
+        }
+        try {
+            mWifiManager.unregisterSoftApCallback(mSoftApCallback);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Unable to unregister Soft AP callback", e);
+        }
+        mIsWifiCallbackRegistered = false;
     }
 
     private void scheduleNextCheck(long delayMillis) {

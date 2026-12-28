@@ -205,6 +205,7 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
         super.onStart();
         registerWifiCallback();
         registerTetheringCallback();
+        WifiTetherDataLimitService.updateMonitoring(requireContext());
     }
 
     @Override
@@ -375,12 +376,16 @@ public class WifiTetherUsageDetailsSettings extends DashboardFragment {
         final long startTime = mStartTimeMillis;
         final long endTime = mEndTimeMillis;
         final List<TetheredClient> tetheredClients = new ArrayList<>(mTetheredClients);
+        final List<WifiClient> wifiClients = new ArrayList<>(mConnectedWifiClients);
         ThreadUtils.postOnBackgroundThread(() -> {
             mClientRepository.recordClients(tetheredClients);
-            mClientRepository.refreshUsage();
+            mClientRepository.recordWifiClients(wifiClients);
+            mClientRepository.refreshUsage(true);
             List<ClientRecord> clients = mClientRepository.getClients();
+            // Reuse the snapshot just polled by refreshUsage(true) so total and per-tag
+            // buckets stay consistent without triggering a second NetworkStats poll.
             Map<Integer, UsageBytes> usageByTag =
-                    mClientRepository.queryTaggedUsage(startTime, endTime);
+                    mClientRepository.queryTaggedUsage(startTime, endTime, false);
             List<DeviceUsage> rows = buildDeviceRows(clients, usageByTag, tetheredClients);
             UsageBytes totalUsage = sumDeviceUsage(rows);
             ThreadUtils.postOnMainThread(() -> {

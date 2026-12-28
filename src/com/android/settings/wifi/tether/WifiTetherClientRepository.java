@@ -26,6 +26,7 @@ import android.net.MacAddress;
 import android.net.NetworkTemplate;
 import android.net.TetheredClient;
 import android.net.TetheringManager;
+import android.net.wifi.WifiClient;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -44,6 +45,8 @@ import java.util.stream.Collectors;
 public final class WifiTetherClientRepository {
 
     private static final String TAG = "WifiTetherClientRepo";
+    // Serializes NetworkStatsManager.setPollOnOpen() across batched tether queries.
+    static final Object STATS_QUERY_LOCK = new Object();
     private static WifiTetherClientRepository sInstance;
 
     private final Context mContext;
@@ -104,6 +107,33 @@ public final class WifiTetherClientRepository {
                 System.currentTimeMillis());
     }
 
+    public synchronized void recordWifiClients(Collection<WifiClient> clients) {
+        if (clients == null || clients.isEmpty()) {
+            return;
+        }
+        SQLiteDatabase db = mDatabase.getWritableDatabase();
+        long now = System.currentTimeMillis();
+        db.beginTransaction();
+        try {
+            for (WifiClient client : clients) {
+                if (client == null || client.getMacAddress() == null) {
+                    continue;
+                }
+                MacAddress macAddress = client.getMacAddress();
+                upsertClient(
+                        db,
+                        TetheringManager.TETHERING_WIFI,
+                        macAddress,
+                        null,
+                        makeStatsTag(macAddress, TetheringManager.TETHERING_WIFI),
+                        now);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public synchronized List<ClientRecord> getClients() {
         SQLiteDatabase db = mDatabase.getReadableDatabase();
         List<ClientRecord> clients = new ArrayList<>();
@@ -146,8 +176,12 @@ public final class WifiTetherClientRepository {
 
     /** Adds NetworkStats deltas to the persistent all-time usage counters. */
     public synchronized Map<Integer, Long> refreshUsage() {
+        return refreshUsage(true);
+    }
+
+    synchronized Map<Integer, Long> refreshUsage(boolean pollOnFirst) {
         Map<Integer, UsageBytes> allUsageByTag =
-                queryTaggedUsage(0L, System.currentTimeMillis());
+                queryTaggedUsage(0L, System.currentTimeMillis(), pollOnFirst);
         Map<Integer, Long> usageByTag = new HashMap<>();
         for (Map.Entry<Integer, UsageBytes> entry : allUsageByTag.entrySet()) {
             usageByTag.put(entry.getKey(), entry.getValue().getTotalBytes());
@@ -186,13 +220,18 @@ public final class WifiTetherClientRepository {
                     long currentStats = currentStatsValue;
                     long previousStats = cursor.getLong(snapshotIndex);
                     long persistedUsage = cursor.getLong(usageIndex);
-                    long delta =
-                            currentStats >= previousStats
-                                    ? currentStats - previousStats
-                                    : currentStats;
+                    long newPersistedUsage;
+                    if (currentStats >= previousStats) {
+                        newPersistedUsage = persistedUsage + (currentStats - previousStats);
+                    } else {
+                        // NetworkStats history uses a rolling retention window; when older
+                        // rotated buckets expire, currentStats decreases without representing
+                        // new traffic. Keep persistedUsage monotonic and resync the snapshot.
+                        newPersistedUsage = Math.max(persistedUsage, currentStats);
+                    }
 
                     ContentValues values = new ContentValues();
-                    values.put(WifiTetherClientDatabase.COLUMN_USAGE_BYTES, persistedUsage + delta);
+                    values.put(WifiTetherClientDatabase.COLUMN_USAGE_BYTES, newPersistedUsage);
                     values.put(WifiTetherClientDatabase.COLUMN_STATS_SNAPSHOT_BYTES, currentStats);
                     db.update(
                             WifiTetherClientDatabase.TABLE_CLIENTS,
@@ -222,27 +261,46 @@ public final class WifiTetherClientRepository {
      * device details UI can show unclassified traffic without double-counting tagged clients.
      */
     public Map<Integer, UsageBytes> queryTaggedUsage(long startTime, long endTime) {
+        return queryTaggedUsage(startTime, endTime, true);
+    }
+
+    public Map<Integer, UsageBytes> queryTaggedUsage(
+            long startTime, long endTime, boolean pollOnFirst) {
         NetworkStatsManager statsManager = mContext.getSystemService(NetworkStatsManager.class);
         if (statsManager == null || startTime >= endTime) {
             return Collections.emptyMap();
         }
+        List<NetworkTemplate> templates = buildUpstreamTemplates();
         Map<Integer, UsageBytes> usageByTag = new HashMap<>();
         UsageBytes totalUsage = new UsageBytes();
-        for (NetworkTemplate template : buildUpstreamTemplates()) {
-            try (NetworkStats stats =
-                    statsManager.queryTaggedSummary(template, startTime, endTime)) {
-                addTaggedTetheringBuckets(usageByTag, stats);
-            } catch (Exception e) {
-                Log.e(TAG, "Unable to query tagged tethering usage", e);
-                // Never persist a partial snapshot: a later successful query would count
-                // the missing upstream's historical bytes again as newly used traffic.
-                return Collections.emptyMap();
-            }
-            try (NetworkStats stats = statsManager.querySummary(template, startTime, endTime)) {
-                totalUsage.add(sumTetheringBuckets(stats));
-            } catch (Exception e) {
-                Log.e(TAG, "Unable to query tethering total usage", e);
-                return Collections.emptyMap();
+        synchronized (STATS_QUERY_LOCK) {
+            boolean polled = !pollOnFirst;
+            try {
+                for (NetworkTemplate template : templates) {
+                    // Poll at most once per refresh cycle, reading total summary before tagged
+                    // summary from the same snapshot to avoid poll storms and inter-query skew.
+                    statsManager.setPollOnOpen(!polled);
+                    try (NetworkStats stats =
+                            statsManager.querySummary(template, startTime, endTime)) {
+                        polled = true;
+                        totalUsage.add(sumTetheringBuckets(stats));
+                    } catch (Exception e) {
+                        Log.e(TAG, "Unable to query tethering total usage", e);
+                        // Never persist a partial snapshot: a later successful query would count
+                        // the missing upstream's historical bytes again as newly used traffic.
+                        return Collections.emptyMap();
+                    }
+                    statsManager.setPollOnOpen(false);
+                    try (NetworkStats stats =
+                            statsManager.queryTaggedSummary(template, startTime, endTime)) {
+                        addTaggedTetheringBuckets(usageByTag, stats);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Unable to query tagged tethering usage", e);
+                        return Collections.emptyMap();
+                    }
+                }
+            } finally {
+                statsManager.setPollOnOpen(true);
             }
         }
         UsageBytes taggedUsage = sumUsage(usageByTag.values());

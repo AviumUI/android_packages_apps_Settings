@@ -27,6 +27,9 @@ import android.util.Log;
 
 import com.android.settings.datausage.DataUsageUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Shared storage and helpers for Wi-Fi hotspot advanced settings. */
 final class WifiTetherSettingsStore {
 
@@ -170,46 +173,67 @@ final class WifiTetherSettingsStore {
     }
 
     static long getTetheringSessionBytes(Context context) {
+        return getTetheringSessionBytes(context, true);
+    }
+
+    static long getTetheringSessionBytes(Context context, boolean pollOnFirst) {
         long sessionStart = getHotspotSessionStartTimeMillis(context);
         if (sessionStart == BASELINE_UNSET) {
             return 0L;
         }
-        return getTetheringUsage(context, sessionStart, System.currentTimeMillis()).getTotalBytes();
+        return getTetheringUsage(
+                context, sessionStart, System.currentTimeMillis(), pollOnFirst).getTotalBytes();
     }
 
     static long getTetheringTotalBytes(Context context) {
         return getTetheringUsage(
-                context, 0L, System.currentTimeMillis()).getTotalBytes();
+                context, 0L, System.currentTimeMillis(), true).getTotalBytes();
     }
 
     static WifiTetherClientRepository.UsageBytes getTetheringUsage(
             Context context, long startTime, long endTime) {
+        return getTetheringUsage(context, startTime, endTime, true);
+    }
+
+    static WifiTetherClientRepository.UsageBytes getTetheringUsage(
+            Context context, long startTime, long endTime, boolean pollOnFirst) {
         WifiTetherClientRepository.UsageBytes totalUsage =
                 new WifiTetherClientRepository.UsageBytes();
         if (startTime >= endTime) {
             return totalUsage;
         }
+        NetworkStatsManager statsManager = context.getSystemService(NetworkStatsManager.class);
+        if (statsManager == null) {
+            return totalUsage;
+        }
+        List<NetworkTemplate> templates = buildUpstreamTemplates(context);
+        synchronized (WifiTetherClientRepository.STATS_QUERY_LOCK) {
+            boolean polled = !pollOnFirst;
+            try {
+                for (NetworkTemplate template : templates) {
+                    totalUsage.add(
+                            queryTetheringUsage(
+                                    statsManager, template, startTime, endTime, !polled));
+                    polled = true;
+                }
+            } finally {
+                statsManager.setPollOnOpen(true);
+            }
+        }
+        return totalUsage;
+    }
+
+    private static List<NetworkTemplate> buildUpstreamTemplates(Context context) {
+        List<NetworkTemplate> templates = new ArrayList<>();
         if (DataUsageUtils.hasMobileData(context)) {
-            totalUsage.add(
-                    queryTetheringUsage(
-                            context, buildUpstreamTemplate(NetworkTemplate.MATCH_MOBILE),
-                            startTime, endTime));
+            templates.add(buildUpstreamTemplate(NetworkTemplate.MATCH_MOBILE));
         }
         if (DataUsageUtils.hasWifiRadio(context)) {
-            totalUsage.add(
-                    queryTetheringUsage(
-                            context, buildUpstreamTemplate(NetworkTemplate.MATCH_WIFI),
-                            startTime, endTime));
+            templates.add(buildUpstreamTemplate(NetworkTemplate.MATCH_WIFI));
         }
-        totalUsage.add(
-                queryTetheringUsage(
-                        context, buildUpstreamTemplate(NetworkTemplate.MATCH_BLUETOOTH),
-                        startTime, endTime));
-        totalUsage.add(
-                queryTetheringUsage(
-                        context, buildUpstreamTemplate(NetworkTemplate.MATCH_ETHERNET),
-                        startTime, endTime));
-        return totalUsage;
+        templates.add(buildUpstreamTemplate(NetworkTemplate.MATCH_BLUETOOTH));
+        templates.add(buildUpstreamTemplate(NetworkTemplate.MATCH_ETHERNET));
+        return templates;
     }
 
     private static NetworkTemplate buildUpstreamTemplate(int matchRule) {
@@ -217,35 +241,25 @@ final class WifiTetherSettingsStore {
     }
 
     private static WifiTetherClientRepository.UsageBytes queryTetheringUsage(
-            Context context, NetworkTemplate template, long startTime, long endTime) {
-        NetworkStatsManager statsManager = context.getSystemService(NetworkStatsManager.class);
-        if (statsManager == null) {
-            return new WifiTetherClientRepository.UsageBytes();
-        }
-        return queryTetheringUsage(statsManager, template, startTime, endTime);
-    }
-
-    private static WifiTetherClientRepository.UsageBytes queryTetheringUsage(
             NetworkStatsManager statsManager, NetworkTemplate template, long startTime,
-            long endTime) {
-        NetworkStats stats = null;
+            long endTime, boolean pollOnSummary) {
         try {
             WifiTetherClientRepository.UsageBytes totalUsage =
                     new WifiTetherClientRepository.UsageBytes();
             WifiTetherClientRepository.UsageBytes taggedUsage =
                     new WifiTetherClientRepository.UsageBytes();
-            stats = statsManager.querySummary(template, startTime, endTime);
-            totalUsage.add(sumTetheringBuckets(stats));
-            stats.close();
-            stats = statsManager.queryTaggedSummary(template, startTime, endTime);
-            taggedUsage.add(sumTetheringBuckets(stats));
+            statsManager.setPollOnOpen(pollOnSummary);
+            try (NetworkStats stats = statsManager.querySummary(template, startTime, endTime)) {
+                totalUsage.add(sumTetheringBuckets(stats));
+            }
+            statsManager.setPollOnOpen(false);
+            try (NetworkStats stats =
+                    statsManager.queryTaggedSummary(template, startTime, endTime)) {
+                taggedUsage.add(sumTetheringBuckets(stats));
+            }
             return maxByDirection(totalUsage, taggedUsage);
         } catch (Exception e) {
             Log.e(TAG, "Exception querying tethering data usage", e);
-        } finally {
-            if (stats != null) {
-                stats.close();
-            }
         }
         return new WifiTetherClientRepository.UsageBytes();
     }
