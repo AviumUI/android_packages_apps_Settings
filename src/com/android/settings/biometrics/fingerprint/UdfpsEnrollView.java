@@ -24,6 +24,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
 import android.util.RotationUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.Surface;
 import android.view.ViewGroup;
@@ -51,6 +52,11 @@ public class UdfpsEnrollView extends FrameLayout implements UdfpsEnrollHelper.Li
     @NonNull
     private ImageView mFingerprintProgressView;
 
+    private static final float MIN_PROGRESS_BAR_PADDING_DP = 24f;
+    private static final float EDGE_CLEARANCE_DP = 8f;
+
+    private int mBaseProgressBarRadius;
+    private int mMaxExternalProgressBarRadius = Integer.MAX_VALUE;
     private int mProgressBarRadius;
 
     // sensorRect may be bigger than the sensor. True sensor dimensions are defined in
@@ -116,10 +122,12 @@ public class UdfpsEnrollView extends FrameLayout implements UdfpsEnrollHelper.Li
         mOverlayParams = params;
 
         post(() -> {
-            mProgressBarRadius =
+            mBaseProgressBarRadius =
                     (int) (mOverlayParams.getScaleFactor() * getContext().getResources().getInteger(
                             R.integer.config_udfpsEnrollProgressBar));
             mSensorRect = new Rect(mOverlayParams.getSensorBounds());
+            mProgressBarRadius = computeEffectiveProgressBarRadius(
+                    mBaseProgressBarRadius, getRotatedSensorBounds());
 
             onSensorRectUpdated();
         });
@@ -138,8 +146,102 @@ public class UdfpsEnrollView extends FrameLayout implements UdfpsEnrollHelper.Li
      * @param decreasePadding the decrease padding
      */
     void setDecreasePadding(int decreasePadding) {
-        mProgressBarRadius -= decreasePadding;
-        onSensorRectUpdated();
+        mProgressBarRadius = Math.max(0, mProgressBarRadius - decreasePadding);
+        if (mOverlayParams != null && mSensorRect != null) {
+            onSensorRectUpdated();
+        }
+    }
+
+    /**
+     * Caps the progress bar radius so the ring clears neighboring UI such as the footer button.
+     */
+    void setMaxProgressBarRadius(int maxRadius) {
+        mMaxExternalProgressBarRadius = Math.max(0, maxRadius);
+        if (mOverlayParams == null || mSensorRect == null) {
+            return;
+        }
+        final int updatedRadius = computeEffectiveProgressBarRadius(
+                mBaseProgressBarRadius, getRotatedSensorBounds());
+        if (updatedRadius != mProgressBarRadius) {
+            mProgressBarRadius = updatedRadius;
+            onSensorRectUpdated();
+        }
+    }
+
+    /**
+     * Re-applies layout margins if the parent container moved on screen (e.g. after system bar
+     * inset changes).
+     */
+    void updateOverlayDimensions() {
+        if (mOverlayParams == null || mSensorRect == null) {
+            return;
+        }
+        updateDimensions();
+    }
+
+    @Nullable
+    Rect getRotatedSensorBounds() {
+        if (mOverlayParams == null) {
+            return null;
+        }
+        // Original sensorBounds assume portrait mode.
+        final Rect rotatedBounds = new Rect(mOverlayParams.getSensorBounds());
+        final int rotation = mOverlayParams.getRotation();
+        if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
+            RotationUtils.rotateBounds(
+                    rotatedBounds,
+                    mOverlayParams.getNaturalDisplayWidth(),
+                    mOverlayParams.getNaturalDisplayHeight(),
+                    rotation
+            );
+        }
+        return rotatedBounds;
+    }
+
+    int getProgressRingTopOnScreen() {
+        if (mOverlayParams == null || mSensorRect == null) {
+            return -1;
+        }
+        final Rect rotatedBounds = getRotatedSensorBounds();
+        if (rotatedBounds == null) {
+            return -1;
+        }
+        return rotatedBounds.top - mProgressBarRadius;
+    }
+
+    private int computeEffectiveProgressBarRadius(int desiredRadius, @Nullable Rect rotatedBounds) {
+        int clamped = Math.min(desiredRadius, mMaxExternalProgressBarRadius);
+        if (mOverlayParams == null || rotatedBounds == null) {
+            return Math.max(0, clamped);
+        }
+        final int rotation = mOverlayParams.getRotation();
+        final boolean isLandscape =
+                rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270;
+        final int displayWidth = isLandscape
+                ? mOverlayParams.getNaturalDisplayHeight()
+                : mOverlayParams.getNaturalDisplayWidth();
+        final int displayHeight = isLandscape
+                ? mOverlayParams.getNaturalDisplayWidth()
+                : mOverlayParams.getNaturalDisplayHeight();
+
+        if (displayWidth > 0 && displayHeight > 0
+                && rotatedBounds.left >= 0 && rotatedBounds.top >= 0
+                && rotatedBounds.right <= displayWidth
+                && rotatedBounds.bottom <= displayHeight) {
+            final int edgeMarginPx = (int) TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, EDGE_CLEARANCE_DP,
+                    getResources().getDisplayMetrics());
+            final int minPaddingPx = (int) TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, MIN_PROGRESS_BAR_PADDING_DP,
+                    getResources().getDisplayMetrics());
+            final int maxEdgePadding = Math.min(
+                    Math.min(rotatedBounds.left, displayWidth - rotatedBounds.right),
+                    Math.min(rotatedBounds.top, displayHeight - rotatedBounds.bottom)
+            ) - edgeMarginPx;
+            final int floor = Math.min(desiredRadius, minPaddingPx);
+            clamped = Math.min(clamped, Math.max(floor, maxEdgePadding));
+        }
+        return Math.max(0, clamped);
     }
 
     private void onSensorRectUpdated() {
@@ -153,23 +255,22 @@ public class UdfpsEnrollView extends FrameLayout implements UdfpsEnrollHelper.Li
     }
 
     private void updateDimensions() {
-        // Original sensorBounds assume portrait mode.
-        final Rect rotatedBounds = new Rect(mOverlayParams.getSensorBounds());
-        int rotation = mOverlayParams.getRotation();
-        if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
-            RotationUtils.rotateBounds(
-                    rotatedBounds,
-                    mOverlayParams.getNaturalDisplayWidth(),
-                    mOverlayParams.getNaturalDisplayHeight(),
-                    rotation
-            );
+        final Rect rotatedBounds = getRotatedSensorBounds();
+        if (rotatedBounds == null) {
+            return;
         }
+        final int rotation = mOverlayParams.getRotation();
 
         // Use parent view's and rotatedBound's absolute coordinates to decide the margins of
         // UdfpsEnrollView, so that its center keeps consistent with sensor rect's.
         ViewGroup parentView = (ViewGroup) getParent();
+        if (parentView == null) {
+            return;
+        }
         MarginLayoutParams marginLayoutParams = (MarginLayoutParams) getLayoutParams();
         FrameLayout.LayoutParams params = (LayoutParams) getLayoutParams();
+        final int targetHeight = rotatedBounds.height() + 2 * getPaddingX();
+        final int targetWidth = rotatedBounds.width() + 2 * getPaddingY();
         if (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180) {
             final int[] coords = parentView.getLocationOnScreen();
             final int parentLeft = coords[0];
@@ -179,12 +280,13 @@ public class UdfpsEnrollView extends FrameLayout implements UdfpsEnrollHelper.Li
             final int rightMargin = parentRight - rotatedBounds.right - getPaddingX();
             final int topMargin = rotatedBounds.top - parentTop - getPaddingY();
             if (marginLayoutParams.rightMargin == rightMargin
-                    && marginLayoutParams.topMargin == topMargin) {
+                    && marginLayoutParams.topMargin == topMargin
+                    && params.height == targetHeight
+                    && params.width == targetWidth) {
                 return;
             }
             marginLayoutParams.rightMargin = rightMargin;
             marginLayoutParams.topMargin = topMargin;
-            setLayoutParams(params);
         } else {
             final int[] coords = parentView.getLocationOnScreen();
             final int parentLeft = coords[0];
@@ -193,22 +295,34 @@ public class UdfpsEnrollView extends FrameLayout implements UdfpsEnrollHelper.Li
             final int parentBottom = parentTop + parentView.getHeight();
             if (rotation == Surface.ROTATION_90) {
                 params.gravity = Gravity.RIGHT | Gravity.BOTTOM;
-                marginLayoutParams.rightMargin = parentRight - rotatedBounds.right - getPaddingX();
-                marginLayoutParams.bottomMargin =
-                        parentBottom - rotatedBounds.bottom - getPaddingY();
+                final int rightMargin = parentRight - rotatedBounds.right - getPaddingX();
+                final int bottomMargin = parentBottom - rotatedBounds.bottom - getPaddingY();
+                if (marginLayoutParams.rightMargin == rightMargin
+                        && marginLayoutParams.bottomMargin == bottomMargin
+                        && params.height == targetHeight
+                        && params.width == targetWidth) {
+                    return;
+                }
+                marginLayoutParams.rightMargin = rightMargin;
+                marginLayoutParams.bottomMargin = bottomMargin;
             } else if (rotation == Surface.ROTATION_270) {
                 params.gravity = Gravity.LEFT | Gravity.BOTTOM;
-                marginLayoutParams.leftMargin = rotatedBounds.left - parentLeft - getPaddingX();
-                marginLayoutParams.bottomMargin =
-                        parentBottom - rotatedBounds.bottom - getPaddingY();
+                final int leftMargin = rotatedBounds.left - parentLeft - getPaddingX();
+                final int bottomMargin = parentBottom - rotatedBounds.bottom - getPaddingY();
+                if (marginLayoutParams.leftMargin == leftMargin
+                        && marginLayoutParams.bottomMargin == bottomMargin
+                        && params.height == targetHeight
+                        && params.width == targetWidth) {
+                    return;
+                }
+                marginLayoutParams.leftMargin = leftMargin;
+                marginLayoutParams.bottomMargin = bottomMargin;
             }
         }
 
-        params.height = rotatedBounds.height() + 2 * getPaddingX();
-        params.width = rotatedBounds.width() + 2 * getPaddingY();
+        params.height = targetHeight;
+        params.width = targetWidth;
         setLayoutParams(params);
-
-
     }
 
     private void onFingerDown() {

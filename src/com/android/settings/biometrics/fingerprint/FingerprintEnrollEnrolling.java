@@ -790,6 +790,9 @@ public class FingerprintEnrollEnrolling extends BiometricsEnrollEnrolling {
         view.setComposition(composition);
         view.setVisibility(View.VISIBLE);
         view.playAnimation();
+        if (mCanAssumeUdfps && getLayout() instanceof UdfpsEnrollEnrollingView) {
+            ((UdfpsEnrollEnrollingView) getLayout()).adjustPortraitLayoutForSensor();
+        }
         if (mCanAssumeSfps) {
             mSfpsEnrollmentFeature.handleOnEnrollmentLottieComposition(view);
         }

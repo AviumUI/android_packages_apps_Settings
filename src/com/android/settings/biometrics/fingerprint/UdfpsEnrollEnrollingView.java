@@ -38,6 +38,7 @@ import android.view.LayoutInflater;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
@@ -83,8 +84,16 @@ public class UdfpsEnrollEnrollingView extends GlifLayout {
     private View mHeaderView;
     private AccessibilityManager mAccessibilityManager;
 
+    private static final float BUTTON_CLEARANCE_DP = 8f;
+    private static final float MIN_RING_PADDING_FOR_BUTTON_DP = 32f;
+    private static final float LOTTIE_SENSOR_CLEARANCE_DP = 12f;
+    private static final float MIN_LOTTIE_HEIGHT_DP = 88f;
+
     private ObjectAnimator mHeaderScrollAnimator;
     private boolean mIsUdfpsLocationLow;
+    private int mDefaultLottieHeight;
+    private final ViewTreeObserver.OnGlobalLayoutListener mGlobalLayoutListener =
+            this::adjustPortraitLayoutForSensor;
 
     public UdfpsEnrollEnrollingView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -105,6 +114,27 @@ public class UdfpsEnrollEnrollingView extends GlifLayout {
         super.onFinishInflate();
         mHeaderView = findViewById(com.google.android.setupdesign.R.id.sud_landscape_header_area);
         mUdfpsEnrollView = findViewById(R.id.udfps_animation_view);
+        final View illustrationLottie = findViewById(R.id.illustration_lottie);
+        if (illustrationLottie != null && illustrationLottie.getLayoutParams() != null) {
+            mDefaultLottieHeight = illustrationLottie.getLayoutParams().height;
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!mIsLandscape) {
+            getViewTreeObserver().addOnGlobalLayoutListener(mGlobalLayoutListener);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        final ViewTreeObserver observer = getViewTreeObserver();
+        if (observer.isAlive()) {
+            observer.removeOnGlobalLayoutListener(mGlobalLayoutListener);
+        }
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -346,26 +376,131 @@ public class UdfpsEnrollEnrollingView extends GlifLayout {
     }
 
     private void adjustPortraitPaddings() {
-        // In the portrait mode, layout_container's height is 0, so it's
-        // always shown at the bottom of the screen.
-        final FrameLayout portraitLayoutContainer = findViewById(R.id.layout_container);
+        // The lottie illustration is placed at the top of the content container (separate from
+        // the 0dp bottom-anchored UDFPS layout_container), so apply its top spacing directly
+        // without offsetting the UDFPS sensor drawables.
+        final View illustrationLottie = findViewById(R.id.illustration_lottie);
+        if (illustrationLottie != null) {
+            final int lottiePaddingTop = (int) getResources()
+                    .getDimension(R.dimen.udfps_lottie_padding_top);
+            illustrationLottie.setPadding(0, lottiePaddingTop, 0, 0);
+        }
+    }
 
-        // In the portrait mode, the title and lottie animation view may
-        // overlap when title needs three lines, so adding some paddings
-        // between them, and adjusting the fp progress view here accordingly.
-        final int layoutLottieAnimationPadding = (int) getResources()
-                .getDimension(R.dimen.udfps_lottie_padding_top);
-        portraitLayoutContainer.setPadding(0,
-                layoutLottieAnimationPadding, 0, 0);
-        final ImageView progressView = mUdfpsEnrollView.findViewById(
-                R.id.udfps_enroll_animation_fp_progress_view);
-        progressView.setPadding(0, -(layoutLottieAnimationPadding),
-                0, layoutLottieAnimationPadding);
-        final ImageView fingerprintView = mUdfpsEnrollView.findViewById(
-                R.id.udfps_enroll_animation_fp_view);
-        fingerprintView.setPadding(0, -layoutLottieAnimationPadding,
-                0, layoutLottieAnimationPadding);
+    /**
+     * Ensures the portrait UDFPS progress ring clears the low-positioned footer button and that
+     * the guidance lottie illustration stays cleanly above the progress ring without overlapping.
+     */
+    void adjustPortraitLayoutForSensor() {
+        if (mIsLandscape || mUdfpsEnrollView == null
+                || mUdfpsEnrollView.getOverlayParams() == null) {
+            return;
+        }
+        mUdfpsEnrollView.updateOverlayDimensions();
 
+        final Rect sensorBounds = mUdfpsEnrollView.getRotatedSensorBounds();
+        if (sensorBounds == null) {
+            return;
+        }
+
+        // On low-positioned UDFPS devices, keep the progress ring clear of the start-aligned
+        // footer button (e.g. Skip / Do it later) in both LTR and RTL layouts.
+        final FooterBarMixin footerBarMixin = getMixin(FooterBarMixin.class);
+        final Button secondaryButtonView = footerBarMixin != null
+                ? footerBarMixin.getSecondaryButtonView() : null;
+        if (mIsUdfpsLocationLow && secondaryButtonView != null
+                && secondaryButtonView.getVisibility() == View.VISIBLE
+                && secondaryButtonView.getWidth() > 0
+                && secondaryButtonView.getHeight() > 0) {
+            final int[] btnLocation = new int[2];
+            secondaryButtonView.getLocationOnScreen(btnLocation);
+            final int btnLeft = btnLocation[0];
+            final int btnTop = btnLocation[1];
+            final int btnRight = btnLeft + secondaryButtonView.getWidth();
+            final int btnBottom = btnTop + secondaryButtonView.getHeight();
+
+            final float cx = sensorBounds.exactCenterX();
+            final float cy = sensorBounds.exactCenterY();
+            final float sensorRadius = sensorBounds.width() / 2f;
+            final float nearestX = Math.max(btnLeft, Math.min(cx, btnRight));
+            final float nearestY = Math.max(btnTop, Math.min(cy, btnBottom));
+            final float distToButton = (float) Math.hypot(cx - nearestX, cy - nearestY);
+
+            final int clearancePx = dpToPx(BUTTON_CLEARANCE_DP);
+            final int minRingPaddingPx = dpToPx(MIN_RING_PADDING_FOR_BUTTON_DP);
+            final int maxPaddingForButton =
+                    (int) Math.floor(distToButton - sensorRadius - clearancePx);
+
+            if (maxPaddingForButton >= minRingPaddingPx) {
+                mUdfpsEnrollView.setMaxProgressBarRadius(maxPaddingForButton);
+            } else {
+                mUdfpsEnrollView.setMaxProgressBarRadius(minRingPaddingPx);
+                final float minOuterRadius = sensorRadius + minRingPaddingPx;
+                final int maxBtnWidth = btnLeft < cx
+                        ? (int) (cx - minOuterRadius - clearancePx) - btnLeft
+                        : btnRight - (int) (cx + minOuterRadius + clearancePx);
+                if (maxBtnWidth > 0 && secondaryButtonView.getWidth() > maxBtnWidth
+                        && secondaryButtonView.getMaxWidth() != maxBtnWidth) {
+                    secondaryButtonView.setMaxWidth(maxBtnWidth);
+                }
+            }
+        }
+
+        // Constrain the guidance lottie illustration above the top of the UDFPS progress ring.
+        final View illustrationLottie = findViewById(R.id.illustration_lottie);
+        if (illustrationLottie == null || illustrationLottie.getVisibility() == View.GONE) {
+            return;
+        }
+        final int ringTopOnScreen = mUdfpsEnrollView.getProgressRingTopOnScreen();
+        if (ringTopOnScreen <= 0) {
+            return;
+        }
+
+        final ViewGroup.LayoutParams rawLp = illustrationLottie.getLayoutParams();
+        final int topMargin = rawLp instanceof ViewGroup.MarginLayoutParams
+                ? ((ViewGroup.MarginLayoutParams) rawLp).topMargin : 0;
+        final int lottieTopOnScreen;
+        if (illustrationLottie.getParent() instanceof View) {
+            final View parentView = (View) illustrationLottie.getParent();
+            lottieTopOnScreen = getOnScreenPositionTop(parentView)
+                    + parentView.getPaddingTop() + topMargin;
+        } else {
+            lottieTopOnScreen = getOnScreenPositionTop(illustrationLottie);
+        }
+        if (lottieTopOnScreen <= 0) {
+            return;
+        }
+
+        final int availableHeight =
+                ringTopOnScreen - lottieTopOnScreen - dpToPx(LOTTIE_SENSOR_CLEARANCE_DP);
+        final int minLottieHeight = dpToPx(MIN_LOTTIE_HEIGHT_DP);
+        if (availableHeight < minLottieHeight) {
+            illustrationLottie.setVisibility(View.GONE);
+            return;
+        }
+
+        final int defaultHeight = mDefaultLottieHeight > 0
+                ? mDefaultLottieHeight : rawLp.height;
+        final int targetHeight = defaultHeight > 0
+                ? Math.min(defaultHeight, availableHeight) : availableHeight;
+        final int desiredPaddingTop = targetHeight < defaultHeight
+                ? 0 : (int) getResources().getDimension(R.dimen.udfps_lottie_padding_top);
+        if (illustrationLottie.getPaddingTop() != desiredPaddingTop) {
+            illustrationLottie.setPadding(
+                    illustrationLottie.getPaddingLeft(),
+                    desiredPaddingTop,
+                    illustrationLottie.getPaddingRight(),
+                    illustrationLottie.getPaddingBottom());
+        }
+        if (rawLp.height != targetHeight) {
+            rawLp.height = targetHeight;
+            illustrationLottie.setLayoutParams(rawLp);
+        }
+    }
+
+    private int dpToPx(float dp) {
+        return (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics());
     }
 
     private void setOnHoverListener() {
